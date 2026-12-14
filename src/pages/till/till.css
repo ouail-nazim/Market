@@ -1,0 +1,264 @@
+/* Till: big touch targets, logical properties for RTL. */
+.till { display: grid; grid-template-columns: 1fr 380px; grid-template-rows: auto 1fr; gap: 14px; height: 100%; }
+.till-bar {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px;
+  border-radius: 999px; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border); box-shadow: var(--shadow-1);
+}
+.till-bar button { min-height: 36px; border-color: transparent; background: transparent; }
+.till-bar button:hover:not(:disabled) { background: color-mix(in srgb, var(--md-primary) 9%, transparent); border-color: transparent; }
+.till-bar button.danger { background: var(--md-error-container); color: var(--md-on-error-container); }
+.till-bar .spacer { flex: 1; }
+.till-who { font-weight: 700; color: var(--md-on-surface); padding-inline: 12px 6px; display: inline-flex; align-items: center; gap: 8px; }
+.till-who::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--md-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--md-primary) 22%, transparent); }
+
+.till-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.till-scan {
+  font-size: 21px; min-height: 62px; padding: 14px 20px 14px 54px; border-radius: 18px; border-width: 2px; box-shadow: var(--shadow-1);
+  background: var(--md-surface-lowest) no-repeat 18px 50% / 24px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23717970' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12'/%3E%3C/svg%3E");
+}
+:root[dir="rtl"] .till-scan { padding: 14px 54px 14px 20px; background-position: calc(100% - 18px) 50%; }
+.till-lines { flex: 1; overflow: auto; min-height: 0; border-radius: var(--radius-l); }
+.till-lines .table { box-shadow: var(--shadow-1); }
+.till-lines .table th { position: sticky; top: 0; z-index: 1; }
+.till-lines .table td { font-size: 16.5px; padding-block: 10px; }
+.till-lines tbody tr { cursor: pointer; }
+.till-lines tr.selected td { background: color-mix(in srgb, var(--md-primary) 12%, transparent) !important; }
+.till-lines tr.selected td:first-child { box-shadow: inset 4px 0 0 var(--md-primary); }
+:root[dir="rtl"] .till-lines tr.selected td:first-child { box-shadow: inset -4px 0 0 var(--md-primary); }
+.till-lines .qty button { width: 40px; min-height: 40px; font-size: 19px; background: var(--md-surface-low); border-color: transparent; }
+.qty-value { min-width: 48px; text-align: center; font-weight: 700; }
+.till-empty {
+  flex: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-l);
+  border: 1.5px dashed var(--md-outline-variant); background: color-mix(in srgb, var(--md-surface-lowest) 45%, transparent);
+}
+.till-last { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.till-last strong { font-size: 64px; font-weight: 800; letter-spacing: -0.03em; background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.till-last span { font-size: 20px; color: var(--md-on-surface-variant); }
+.till-keys { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--md-on-surface-variant); padding: 2px 4px; }
+
+.till-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.till-side .total {
+  padding: 22px 24px; border-radius: 24px; box-shadow: 0 10px 30px color-mix(in srgb, var(--md-primary) 28%, transparent); position: relative; overflow: hidden;
+}
+.till-side .total::after { content: ""; position: absolute; inset-inline-end: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); }
+.till-side .total span { font-size: 13px; font-weight: 600; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.06em; }
+.till-side .total strong { font-size: 46px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.till-side .total small { opacity: 0.85; }
+.till-customer {
+  justify-content: flex-start; gap: 12px; text-align: start; padding: 12px 16px; min-height: 60px; border-radius: 18px;
+  background: var(--md-surface-lowest); box-shadow: var(--shadow-1);
+}
+.till-customer span { display: flex; flex-direction: column; }
+.pay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pay button {
+  flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 10px; border-radius: 18px; font-size: 14.5px;
+  border-color: transparent; background: var(--md-surface-lowest); box-shadow: var(--shadow-1);
+}
+.pay button kbd { font-size: 10.5px; }
+.pay button:hover:not(:disabled) { background: color-mix(in srgb, var(--md-primary) 8%, var(--md-surface-lowest)); box-shadow: var(--shadow-2); }
+.pay .primary {
+  grid-column: 1 / -1; flex-direction: row; gap: 12px; min-height: 76px; font-size: 24px; font-weight: 750; border-radius: 22px;
+  background: var(--md-primary); color: var(--md-on-primary); box-shadow: 0 8px 22px color-mix(in srgb, var(--md-primary) 38%, transparent);
+}
+.pay .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--md-on-primary) 12%, var(--md-primary)); }
+.pay .danger { grid-column: 1 / -1; min-height: 48px; flex-direction: row; background: transparent; box-shadow: none; border: 1px solid color-mix(in srgb, var(--md-error) 40%, transparent); }
+button.danger { color: var(--md-error); }
+
+.till-modal { max-width: 460px; max-height: 92vh; overflow: auto; }
+.till-modal.wide { max-width: 800px; }
+.till-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.till-modal-head button { width: 40px; min-height: 40px; padding: 0; border-color: transparent; background: transparent; }
+.till-amount, .till-form { display: flex; flex-direction: column; gap: 12px; }
+.till-amount input { font-size: 26px; min-height: 60px; text-align: center; font-weight: 700; border-radius: 16px; }
+.till-form label, .till-amount label { display: flex; flex-direction: column; gap: 6px; color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; }
+.pick-list { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow: auto; padding: 2px; }
+.pick-list button { flex-direction: column; align-items: flex-start; text-align: start; padding: 12px 16px; border-radius: 16px; min-height: 56px; }
+
+.pay-grid { display: grid; grid-template-columns: 210px 1fr; gap: 18px; }
+.pay-methods { display: flex; flex-direction: column; gap: 8px; }
+.pay-methods button { min-height: 54px; justify-content: flex-start; text-align: start; font-size: 15.5px; border-radius: 16px; }
+.pay-methods button.primary { background: var(--md-secondary-container); color: var(--md-on-secondary-container); box-shadow: inset 0 0 0 2px var(--md-primary); }
+.pay-figures { display: flex; flex-direction: column; gap: 10px; }
+.pay-due, .pay-change { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px; border-radius: 18px; }
+.pay-due { background: var(--brand-gradient); color: var(--on-brand); }
+.pay-due strong, .pay-change strong { font-size: 32px; font-weight: 800; }
+.pay-change { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.quick-cash { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-cash button { flex: 1; min-height: 52px; border-radius: 14px; font-weight: 700; }
+
+.till-session { max-width: 660px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.till-session.card { padding: 28px; border-radius: var(--radius-xl); }
+.till-session h1 { margin: 0; font-size: 26px; font-weight: 800; }
+.till-session h2 { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
+.register-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.register-tiles button { flex-direction: column; gap: 4px; padding: 18px 10px; min-height: 72px; font-size: 18px; border-radius: 18px; }
+.register-tiles button.busy { border-style: dashed; color: var(--md-on-surface-variant); }
+.register-tiles button small { font-size: 12px; font-weight: 500; }
+.cash-count { display: flex; flex-direction: column; gap: 6px; }
+.cash-count-row { display: grid; grid-template-columns: 1fr auto 110px 130px; gap: 10px; align-items: center; padding: 4px 8px; border-radius: 12px; }
+.cash-count-row:hover { background: var(--md-surface-low); }
+.cash-count-row .denom { display: flex; flex-direction: column; font-weight: 700; font-size: 16px; }
+.cash-count-row .denom small, .cash-count-row .denom span { font-weight: 500; font-size: 12px; color: var(--md-on-surface-variant); }
+.cash-count-row input { font-size: 18px; text-align: center; padding: 8px; border-radius: 12px; }
+.cash-count-row .num { text-align: end; font-variant-numeric: tabular-nums; }
+.cash-count-total { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-radius: 16px; background: var(--md-primary-container); color: var(--md-on-primary-container); font-size: 18px; font-weight: 700; }
+
+.till-report { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+
+/* Receipt paper: the same block on screen and on the 80 mm roll; always black on white. */
+.paper { width: 100%; max-width: 380px; font: 13px/1.35 "Noto Sans", "Noto Sans Arabic Variable", Tahoma, sans-serif; color: #000; background: #fff; padding: 16px; border-radius: 6px; box-shadow: var(--shadow-2); }
+.paper-head { text-align: center; display: flex; flex-direction: column; gap: 1px; }
+.paper-company { font-size: 16px; }
+.paper-sep { border-top: 1px dashed #000; margin: 6px 0; }
+.paper-row { display: flex; justify-content: space-between; gap: 8px; }
+.paper-row.strong { font-weight: 700; font-size: 15px; }
+.paper-row > :last-child { white-space: nowrap; flex: none; }
+.paper-line { margin-bottom: 3px; }
+.paper-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.paper-table th, .paper-table td { padding: 1px 2px; text-align: start; }
+.paper-table .num { text-align: end; }
+.paper-foot { text-align: center; margin: 8px 0 0; }
+
+.paper-barcode { display: block; width: 60%; max-height: 48px; margin: 6px auto 0; }
+.print-area { display: none; }
+@media print {
+  @page { size: 80mm auto; margin: 2mm; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { display: block; position: absolute; inset-inline-start: 0; top: 0; width: 76mm; }
+  .print-area .paper { border: none; box-shadow: none; max-width: none; padding: 0; }
+}
+
+@media (max-width: 1100px) {
+  .till { grid-template-columns: 1fr 320px; }
+}
+@media (max-width: 900px) {
+  .till { grid-template-columns: 1fr; }
+  .pay-grid { grid-template-columns: 1fr; }
+}
+
+/* Responsive till: the side column never squeezes the total, short screens get a compact layout. */
+.till-side { overflow-y: auto; overflow-x: hidden; padding: 2px; margin: -2px; }
+.till-side > * { flex: none; }
+.till-empty-text { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--md-on-surface-variant); font-size: 16px; font-weight: 600; }
+.till-empty-text .icon { width: 64px; height: 64px; padding: 14px; border-radius: 50%; background: var(--md-surface-high); color: var(--md-outline); }
+.till-bar { border-radius: 24px; row-gap: 4px; }
+.till-bar > * { flex: none; }
+@media (max-width: 1440px) { .till-bar button { padding: 0 12px; font-size: 13.5px; } .till-who { font-size: 13.5px; } }
+
+@media (max-height: 860px) {
+  .till { gap: 10px; }
+  .till-keys { display: none; }
+  .till-scan { min-height: 52px; font-size: 18px; }
+  .till-side { gap: 8px; }
+  .till-side .total { padding: 14px 18px; border-radius: 20px; }
+  .till-side .total strong { font-size: 34px; }
+  .till-customer { min-height: 48px; padding: 8px 14px; }
+  .pay { gap: 8px; }
+  .pay button { min-height: 50px; gap: 2px; padding: 4px 8px; font-size: 13.5px; }
+  .pay button kbd { font-size: 10px; padding: 0 5px; }
+  .pay .primary { min-height: 58px; font-size: 21px; }
+  .pay .danger { min-height: 40px; }
+  .till-last strong { font-size: 48px; }
+}
+@media (max-height: 700px) {
+  .pay { grid-template-columns: repeat(3, 1fr); }
+  .pay button { min-height: 46px; }
+  .pay .primary { min-height: 52px; }
+}
+@media (max-width: 1280px) {
+  .till { grid-template-columns: 1fr 330px; }
+}
+@media (max-width: 900px) {
+  .till { grid-template-columns: 1fr; grid-template-rows: auto minmax(360px, 1fr) auto; height: auto; min-height: 100%; }
+  .till-main { min-height: 360px; }
+  .till-side { overflow: visible; }
+  .pay { grid-template-columns: repeat(4, 1fr); }
+  .pay .primary { grid-column: span 2; }
+  .pay .danger { grid-column: span 2; }
+  .till-keys { display: none; }
+}
+@media (max-width: 600px) {
+  .pay { grid-template-columns: repeat(2, 1fr); }
+  .pay .primary, .pay .danger { grid-column: 1 / -1; }
+  .till-lines .table th:nth-child(2), .till-lines .table td:nth-child(2),
+  .till-lines .table th:nth-child(4), .till-lines .table td:nth-child(4) { display: none; }
+  .till-lines .table td { font-size: 15px; padding: 8px; }
+  /* Names wrap on a phone so the quantity and the line total stay on screen. */
+  .till-lines .table-wrap > .table { min-width: 0; width: 100%; }
+  .till-lines .table td:first-child { white-space: normal; }
+  .till-lines .qty { gap: 2px; }
+  .till-lines .qty button { width: 32px; min-height: 36px; padding: 0; }
+  .till-lines .qty-value { min-width: 26px; }
+  .till-lines .weight-value { padding: 0 6px; }
+  .cash-count-row { grid-template-columns: 1fr auto 80px 100px; gap: 6px; }
+  .pay-grid { grid-template-columns: 1fr; }
+  .pay-methods { flex-direction: row; flex-wrap: wrap; }
+  .pay-methods button { flex: 1 1 45%; }
+}
+.till-lines .table-wrap { overflow: visible; }
+@media (max-width: 600px) { .till-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-radius: 999px; } }
+
+/* Weighed articles: price per kg in the search, weight on the line, weighing dialog. */
+.results .result-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.results .result-name .badge { margin: 0; }
+.results small { font-weight: 500; }
+.till-lines .weight-value {
+  min-height: 40px; padding: 0 12px; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; direction: ltr;
+  background: var(--md-surface-low); border-color: transparent; border-radius: 12px;
+}
+.weigh { display: flex; flex-direction: column; gap: 12px; }
+.weigh-name { margin: 0; font-size: 18px; font-weight: 700; }
+.weigh label { display: flex; flex-direction: column; gap: 6px; color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; }
+.weigh-input { position: relative; display: block; }
+.weigh-input input { font-size: 34px; min-height: 68px; text-align: center; font-weight: 750; border-radius: 16px; font-variant-numeric: tabular-nums; padding-inline: 16px 56px; }
+.weigh-input span { position: absolute; inset-inline-end: 18px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 700; color: var(--md-on-surface-variant); }
+:root[dir="rtl"] .weigh-input input { padding-inline: 56px 16px; }
+.weigh .small { margin: 0; font-size: 12.5px; }
+.weigh-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.weigh-keys button { min-height: 52px; font-size: 21px; font-weight: 650; border-radius: 14px; background: var(--md-surface-low); border-color: transparent; }
+.weigh-figures {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 10px; align-items: end; padding: 12px 16px; border-radius: 16px;
+  background: var(--md-surface-low);
+}
+.weigh-figures > span { display: flex; flex-direction: column; gap: 2px; }
+.weigh-figures small { color: var(--md-on-surface-variant); font-size: 12px; font-weight: 600; }
+.weigh-figures strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.weigh-figures .times { align-self: center; color: var(--md-on-surface-variant); font-size: 18px; }
+.weigh-figures .weigh-total {
+  grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: baseline; padding-top: 8px;
+  border-top: 1px dashed var(--md-outline-variant);
+}
+.weigh-figures .weigh-total strong { font-size: 28px; font-weight: 800; color: var(--md-primary); }
+@media (max-height: 760px) {
+  .weigh { gap: 8px; }
+  .weigh .small { display: none; }
+  .weigh-keys { gap: 6px; }
+  .weigh-keys button { min-height: 38px; font-size: 18px; }
+  .weigh-input input { min-height: 52px; font-size: 26px; }
+  .weigh-figures { padding: 8px 14px; }
+  .weigh-figures .weigh-total strong { font-size: 24px; }
+}
+
+/* Promotions on the lines, refund destination, payment hints. */
+.till-promo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 2px; font-size: 13px; color: var(--md-primary); }
+.till-promo .badge { margin: 0; font-size: 11.5px; }
+.till-refund-to { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.till-refund-to .segmented { flex-wrap: wrap; }
+.till-pay-info { padding: 10px 14px; font-size: 13.5px; }
+.pick-list strong .badge { vertical-align: middle; }
+.results li.active { background: color-mix(in srgb, var(--md-primary) 16%, transparent); box-shadow: inset 0 0 0 2px var(--md-primary); }
+
+.till-auto-print { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+.till-auto-print input { margin: 0; }
+.till-cash-dest { display: flex; flex-direction: column; gap: 6px; }
+.till-cash-dest .segmented { flex-wrap: wrap; }
+
+/* Exchange in progress: the goods given back, above the new goods. */
+.till-exchange { border: 1px solid var(--warning, #c77700); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+.till-exchange-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.till-exchange-head .spacer { flex: 1; }
+.till-exchange ul { margin: 0; padding-inline-start: 18px; }
+.till-exchange-back { flex-wrap: wrap; }

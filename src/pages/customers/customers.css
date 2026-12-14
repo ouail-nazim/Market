@@ -1,0 +1,77 @@
+/* Clients app: layout pieces only; colours come from the design system tokens. */
+.cli-view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.cli .toolbar .spacer { flex: 1; }
+.cli .toolbar .hint { margin: 0; max-width: 720px; }
+.cli-debt { color: var(--md-error); font-weight: 650; }
+.cli-advance { color: var(--md-primary); font-weight: 650; }
+.cli-center { text-align: center; }
+.cli .table tr.cli-row { cursor: pointer; }
+/* Tables fit the screen (1280 px with the menu open): names wrap so the amounts and buttons stay visible. */
+.cli .table-wrap > .table { min-width: 100%; }
+.cli .table td.actions { white-space: normal; }
+/* An inline button sizes itself on the whole cell, not on the room left after its neighbour: two buttons
+   side by side overflowed the cell. Let the second one go under the first when the column is narrow. */
+.cli .table td.actions button { white-space: normal; text-align: end; line-height: 1.2; margin-block: 2px; }
+.cli .table tr.cli-opening td { background: var(--md-surface-low); font-weight: 600; }
+.cli .table td a { color: var(--md-primary); font-weight: 600; text-decoration: none; }
+.cli .table .badge { vertical-align: middle; }
+.cli .table td:first-child .badge:first-child { margin-inline-start: 6px; }
+.cli-targets { max-width: 280px; }
+.cli .segmented.cli-wrap { flex-wrap: wrap; max-width: 100%; }
+.cli .segmented .badge { margin-inline-start: 6px; }
+
+.cli-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.cli-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; min-width: 0; }
+.cli-kpi > span { font-size: 12.5px; font-weight: 600; }
+.cli-kpi > strong { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cli-kpi > strong small { font-size: 12.5px; font-weight: 500; }
+.cli-kpi.danger > strong { color: var(--md-error); }
+.cli-kpi.warn > strong { color: var(--md-warning); }
+.cli-kpi.ok > strong { color: var(--md-primary); }
+.cli-kpi.cli-aged > div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.cli-kpi.cli-aged > div span { display: flex; justify-content: space-between; gap: 10px; }
+
+.cli-head { gap: 8px 12px; }
+.cli-head h2 { margin: 0; font-size: 20px; font-weight: 750; overflow-wrap: anywhere; }
+.cli-head .badge { margin-inline-start: 0; }
+
+.cli-form h3 { grid-column: 1 / -1; margin: 6px 0 -4px; font-size: 13px; font-weight: 700; color: var(--md-on-surface-variant); text-transform: uppercase; letter-spacing: 0.04em; }
+.cli-form h3:first-child { margin-top: 0; }
+.cli-form .hint { margin: 6px 0 0; }
+.cli-form fieldset, fieldset.cli-form { margin: 0; min-width: 0; }
+.cli-wide { grid-column: 1 / -1; }
+.cli-field { display: flex; flex-direction: column; gap: 6px; color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; }
+.cli-check { flex-direction: row !important; align-items: center; gap: 10px !important; font-size: 14px !important; color: var(--md-on-surface) !important; font-weight: 500 !important; }
+.cli-form textarea { min-height: 72px; resize: vertical; }
+.cli-inline { display: flex; align-items: center; gap: 8px; color: var(--md-on-surface-variant); font-size: 13px; font-weight: 600; }
+.cli-inline input { width: auto; }
+
+.cli-target-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cli-target-pick select { width: auto; min-width: 220px; flex: 1; max-width: 420px; }
+.cli-grow { flex: 1; min-width: 220px; max-width: 520px; }
+.cli-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cli-chips .badge { margin: 0; padding-inline-end: 2px; font-size: 13px; }
+.cli-chips .badge .icon-btn { width: 24px; min-height: 24px; font-size: 12px; }
+.cli-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.cli-days button { min-height: 36px; min-width: 52px; padding: 0 10px; border-radius: 10px; font-weight: 600; color: var(--md-on-surface-variant); }
+.cli-days button.active { background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-color: transparent; }
+
+.cli-modal { max-width: 460px; max-height: 92vh; overflow: auto; }
+.cli-modal.wide { max-width: 720px; }
+.cli-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cli-dialog { display: flex; flex-direction: column; }
+.cli-dialog .big-input { font-size: 22px; font-weight: 700; text-align: center; }
+.cli-dialog-who { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: var(--md-surface-low); }
+.cli-dialog .msg { padding: 10px 14px; }
+.cli-pick { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; padding: 2px; }
+.cli-pick button { flex-direction: column; align-items: flex-start; text-align: start; padding: 10px 14px; border-radius: 14px; min-height: 52px; }
+
+@media (max-width: 640px) {
+  .cli-kpis { grid-template-columns: 1fr 1fr; }
+  .cli-kpi { padding: 12px 14px; }
+  .cli-kpi > strong { font-size: 18px; }
+  .cli-inline { flex: 1 1 45%; }
+  .cli-inline input { flex: 1; }
+  .cli-target-pick select, .cli-grow { max-width: none; min-width: 0; flex: 1 1 100%; }
+  .cli-head h2 { font-size: 18px; flex: 1 1 60%; }
+}

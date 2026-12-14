@@ -1,0 +1,123 @@
+/* SAV / Repairs app: layout pieces only; colours come from the design system tokens. */
+.sav-view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sav .toolbar .spacer { flex: 1; }
+.sav-small { font-size: 12.5px; }
+.sav-clip { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sav-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sav-debt { color: var(--md-error); font-weight: 700; }
+.sav-check { display: flex; flex-direction: row !important; align-items: center; gap: 8px !important; font-size: 14px; font-weight: 500; color: var(--md-on-surface); }
+.sav-check input { width: auto; }
+
+.sav-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.sav-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 18px; min-width: 0; min-height: 0; text-align: start; cursor: pointer; }
+.sav-kpi:disabled { cursor: default; opacity: 1; }
+.sav-kpi.active { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary); }
+.sav-kpi > span { font-size: 12.5px; font-weight: 600; }
+.sav-kpi > strong { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--md-on-surface); }
+.sav-kpi.danger > strong { color: var(--md-error); }
+.sav-kpi.warn > strong { color: var(--md-warning); }
+.sav-kpi.ok > strong { color: var(--md-primary); }
+
+.sav .table tr.sav-row { cursor: pointer; }
+.sav .table .badge { vertical-align: middle; }
+.sav-table td:nth-child(4) .badge:first-child, .sav-phone-only .badge:first-child { margin-inline-start: 0; }
+.sav-phone-only { display: none; }
+.badge.sav-state.info { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.badge.sav-state.done { background: var(--md-surface-high); color: var(--md-on-surface); }
+
+.sav-head { gap: 8px 12px; }
+.sav-head h2 { margin: 0; font-size: 20px; font-weight: 750; }
+.sav-head .badge { margin-inline-start: 0; }
+.sav-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.sav-danger { color: var(--md-error) !important; }
+.sav-print { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+
+.sav-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.sav-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sav-card h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--md-on-surface-variant); text-transform: uppercase; letter-spacing: 0.04em; }
+.sav-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sav-dl { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; gap: 8px 14px; margin: 0; }
+.sav-dl dt { color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; padding-top: 2px; }
+.sav-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.sav-code { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.08em; }
+.sav-mini { width: 100%; border-collapse: collapse; }
+.sav-mini td { padding: 7px 4px; border-bottom: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent); vertical-align: top; }
+.sav-mini td.num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sav-mini td.actions { width: 1%; text-align: end; }
+.sav-mini tr.sav-strong td { font-weight: 700; }
+.sav-mini tr:last-child td { border-bottom: none; }
+
+.sav-timeline-card { grid-column: 1 / -1; }
+.sav-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sav-timeline li { position: relative; display: flex; gap: 12px; padding: 0 0 14px; }
+.sav-timeline li::before { content: ""; position: absolute; inset-inline-start: 5px; top: 14px; bottom: 0; width: 2px; background: var(--md-outline-variant); }
+.sav-timeline li:last-child::before { display: none; }
+.sav-dot { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: var(--md-outline); }
+.sav-timeline li.major .sav-dot { background: var(--md-primary); }
+.sav-timeline strong { font-weight: 600; }
+
+.sav-supplier { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px 12px; }
+.sav-supplier label { display: flex; flex-direction: column; gap: 6px; color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; }
+.sav-supplier .msg { grid-column: 1 / -1; }
+
+.sav-form h3 { grid-column: 1 / -1; margin: 6px 0 -4px; font-size: 13px; font-weight: 700; color: var(--md-on-surface-variant); text-transform: uppercase; letter-spacing: 0.04em; }
+.sav-form h3:first-child { margin-top: 0; }
+.sav-form textarea { min-height: 72px; resize: vertical; }
+.sav-form .hint { margin: 0; }
+.sav-wide { grid-column: 1 / -1; min-width: 0; }
+.sav-half { grid-column: span 2; min-width: 0; }
+.sav-field { display: flex; flex-direction: column; gap: 6px; color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; }
+.sav-inline { display: flex; gap: 8px; }
+.sav-inline input { flex: 1; min-width: 0; }
+.sav-picked { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: var(--md-surface-low); }
+.sav-search { display: flex; flex-direction: column; gap: 8px; }
+.sav-search input { max-width: 480px; }
+.sav-pick { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow: auto; padding: 2px; }
+.sav-pick button { flex-direction: column; align-items: flex-start; text-align: start; padding: 8px 14px; border-radius: 14px; min-height: 48px; gap: 2px; }
+.sav-search .sav-pick { max-width: 480px; }
+.sav-device { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; border-radius: 14px; background: var(--md-surface-low); border-inline-start: 4px solid var(--md-warning); }
+.sav-device.ok { border-inline-start-color: var(--md-primary); }
+.sav-device .badge { margin-inline-start: 0; }
+.sav-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sav-chips button { min-height: 36px; padding: 0 12px; border-radius: 999px; font-weight: 600; color: var(--md-on-surface-variant); }
+.sav-chips button.active { background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-color: transparent; }
+.sav-other { width: auto; flex: 1; min-width: 160px; max-width: 280px; font-weight: 400; }
+.sav-secret { -webkit-text-security: disc; letter-spacing: 0.1em; }
+.sav-pay { display: flex; flex-direction: column; gap: 12px; }
+.sav-pay label { max-width: 320px; }
+.sav-cash { display: flex; flex-direction: column; gap: 6px; color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; }
+.sav-cash .segmented { flex-direction: column; width: 100%; max-width: 480px; border-radius: 16px; }
+.sav-cash .segmented button { font-weight: 500; justify-content: flex-start; text-align: start; padding: 8px 14px; }
+.sav-cash .segmented button + button { border-inline-start: none; border-top: 1px solid var(--md-outline); }
+
+.sav-modal { max-width: 480px; max-height: 92vh; overflow: auto; }
+.sav-modal.wide { max-width: 640px; }
+.sav-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sav-dialog { display: flex; flex-direction: column; }
+.sav-who { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: var(--md-surface-low); }
+.sav-big { font-size: 22px !important; font-weight: 700 !important; text-align: center; }
+.sav-due { font-size: 18px; font-weight: 750; text-align: center; color: var(--md-primary); }
+.sav-due.warn { color: var(--md-warning); }
+.sav-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+@media (max-width: 1100px) {
+  .sav-col-tech { display: none; }
+}
+@media (max-width: 900px) {
+  .sav-half { grid-column: auto; }
+  .sav-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .sav-kpis { grid-template-columns: 1fr 1fr; }
+  .sav-kpi { padding: 12px 14px; }
+  .sav-kpi > strong { font-size: 18px; }
+  .sav-head h2 { font-size: 18px; }
+  .sav-dl { grid-template-columns: 1fr; gap: 2px; }
+  .sav-dl dd { margin-bottom: 8px; }
+  .sav-clip { max-width: 160px; }
+  .sav .toolbar select { flex: 1 1 45%; min-width: 0; }
+  .sav-two { grid-template-columns: 1fr; }
+  .sav-col-wide { display: none; }
+  .sav-phone-only { display: block; margin-top: 4px; }
+  .sav-table th, .sav-table td { padding: 10px; }
+}

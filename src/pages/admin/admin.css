@@ -1,0 +1,90 @@
+
+.admin .form label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 15px; }
+.admin .form label.check input { width: auto; }
+.admin .form fieldset { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.admin .form fieldset legend { color: var(--muted); font-size: 13px; padding: 0 4px; }
+.admin .form .hint { color: var(--muted); font-size: 12px; }
+.admin .form .help { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 13px; }
+
+.admin .badge.ok { background: var(--primary-soft); color: var(--primary); }
+.admin .badge.off { background: var(--md-surface-high); color: var(--muted); }
+.admin .badge.danger { background: var(--md-error-container); color: var(--danger); }
+.admin .badge:first-child { margin-inline-start: 0; }
+
+.admin .matrix-wrap { overflow-x: auto; }
+.admin .matrix th.role { text-align: center; vertical-align: top; min-width: 130px; }
+.admin .matrix th.role .role-head { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.admin .matrix td.cell { text-align: center; padding: 4px 8px; }
+.admin .matrix td.cell select { width: auto; padding: 4px 6px; font-size: 13px; }
+.admin .matrix select.v-yes { color: var(--primary); }
+.admin .matrix select.v-approval { color: var(--warning); }
+.admin .matrix select.v-no { color: var(--muted); }
+.admin .matrix select.dirty { border-color: var(--warning); }
+.admin .matrix tr.group th { background: var(--bg); color: var(--text); text-align: start; }
+.admin .matrix button { padding: 4px 10px; font-size: 13px; }
+.admin .matrix .note { font-weight: 400; font-size: 12px; }
+
+.admin .toolbar select { width: auto; }
+.admin .toolbar input { max-width: 260px; }
+.admin .registers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin .register { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+.admin .register.off { opacity: 0.6; }
+.admin .register button, .admin .registers > button { padding: 2px 8px; font-size: 13px; }
+.admin .table tr.sub td { background: var(--md-surface-low); padding-top: 6px; padding-bottom: 6px; }
+
+.admin .details { font-size: 12.5px; overflow-wrap: anywhere; max-width: 460px; }
+.admin .nowrap { white-space: nowrap; }
+.admin .more { align-self: center; }
+
+/* Shop and look. */
+.admin .shop-settings { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.admin .shop-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.admin .shop-settings .form h3 { grid-column: 1 / -1; margin: 0; font-size: 16px; }
+.admin .shop-settings .wide { grid-column: 1 / -1; }
+.admin .shop-settings .field { display: flex; flex-direction: column; gap: 6px; }
+.admin .shop-settings .field-label { color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; }
+.admin .shop-settings input.invalid { border-color: var(--md-error); }
+.admin .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.admin .swatch {
+  justify-content: flex-start; gap: 10px; min-height: 46px; padding: 0 14px; border-radius: 14px; font-weight: 550;
+  background: var(--md-surface-lowest); border: 1px solid var(--md-outline-variant); color: var(--md-on-surface);
+}
+.admin .form label.swatch { flex-direction: row; align-items: center; font-size: 14.5px; color: var(--md-on-surface); cursor: pointer; position: relative; }
+.admin .swatch.active { border-color: var(--md-primary); box-shadow: inset 0 0 0 1.5px var(--md-primary); background: color-mix(in srgb, var(--md-primary) 8%, var(--md-surface-lowest)); }
+.admin .swatch-dot { width: 22px; height: 22px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-on-surface) 18%, transparent); }
+.admin .swatch.custom input[type="color"] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; padding: 0; cursor: pointer; }
+.admin .swatch.custom:focus-within { outline: 3px solid color-mix(in srgb, var(--md-primary) 45%, transparent); outline-offset: 2px; }
+.admin .logo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin .logo-preview {
+  width: 64px; height: 64px; flex: none; display: grid; place-items: center; border-radius: 18px; overflow: hidden; padding: 4px;
+  background: var(--md-surface-low); border: 1px solid var(--md-outline-variant); color: var(--md-outline);
+}
+.admin .logo-preview img { width: 100%; height: 100%; object-fit: contain; }
+.admin .form label.file-btn { flex-direction: row; gap: 8px; color: var(--md-on-surface); font-size: 14px; }
+.admin .shop-actions { align-items: center; }
+.admin .shop-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; }
+.admin .shop-preview h3 { margin: 0; }
+.admin .sample {
+  display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface); color: var(--md-on-surface); box-shadow: var(--shadow-1);
+}
+.admin .sample[data-mode="dark"] { color-scheme: dark; }
+.admin .sample-mode { padding: 6px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--md-on-surface-variant); background: var(--md-surface-container); }
+.admin .sample-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--md-surface-low); border-bottom: 1px solid var(--md-outline-variant); min-width: 0; }
+.admin .sample-bar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin .sample-bar .logo { width: 32px; height: 32px; border-radius: 10px; }
+.admin .sample-body { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--md-surface); }
+.admin .sample-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin .sample-row > span:first-child { flex: 1; font-weight: 600; }
+.admin .sample-row .badge { margin: 0; }
+.admin .sample-row button { flex: 1; pointer-events: none; }
+.admin .sample-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 16px; border-radius: 14px; background: var(--brand-gradient); color: var(--on-brand); }
+.admin .sample-total strong { font-size: 22px; }
+@media (max-width: 1000px) {
+  .admin .shop-settings { grid-template-columns: 1fr; }
+  .admin .shop-preview { position: static; }
+}
+
+/* Till and stamp duty. */
+.admin .till-settings fieldset label { flex: 1 1 220px; }
+.admin .till-settings fieldset .hint { flex-basis: 100%; margin: 0; }

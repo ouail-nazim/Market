@@ -26,6 +26,7 @@ const FILTERS: { value: string; label: Key }[] = [
   { value: "company", label: "adm_filter_company" },
   { value: "store", label: "adm_filter_store" },
   { value: "register", label: "adm_filter_register" },
+  { value: "device", label: "adm_filter_device" },
   { value: "shop", label: "adm_filter_shop" },
   { value: "backup", label: "adm_filter_backup" },
 ];

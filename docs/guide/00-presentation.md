@@ -5,6 +5,13 @@ en caisse, les articles, le stock, les inventaires, les achats et les fournisseu
 promotions, factures), les rapports (TVA G50, rapports Z, zakat) et les réparations (SAV). Il marche en français
 et en arabe, et **sans Internet**.
 
+**Un seul logiciel, plusieurs types de magasins.** Le même logiciel sert une maroquinerie, une boutique de
+cosmétiques, un magasin de téléphones, une supérette, une parfumerie, une boutique de vêtements ou une boucherie.
+Au premier lancement, on choisit l'activité du magasin : le logiciel n'affiche alors que les fonctions utiles à ce
+métier (IMEI et SAV pour les téléphones, dates d'expiration pour les cosmétiques, tailles et couleurs pour les
+vêtements, balance et découpe pour la boucherie…) et propose des catégories de départ. Tout se change ensuite dans
+Administration › Activité, sans perdre aucune donnée (voir [Paramètres § Activité](10-parametres.md#5-ter-activité-type-de-magasin)).
+
 Ce guide est découpé par domaine :
 
 | Fichier | Sujet |
@@ -18,7 +25,7 @@ Ce guide est découpé par domaine :
 | [07. Clients](07-clients.md) | carnet de crédit, versements, fidélité, promotions, factures |
 | [08. Rapports](08-rapports.md) | tableau de bord, ventes, résultat, TVA G50, Z, zakat |
 | [09. SAV](09-sav.md) | réparations, garantie par IMEI |
-| [10. Paramètres](10-parametres.md) | société, magasins, caisses, utilisateurs, apparence, sauvegarde, journal |
+| [10. Paramètres](10-parametres.md) | société, magasins, caisses, utilisateurs, activité, apparence, sauvegarde, journal |
 
 ---
 

@@ -3,7 +3,9 @@ import { ArticleCheck, Attribute, Brand, catalogApi, Category, PackCode, Season,
 import { RegisterNeed, serialApi } from "../../api/serial";
 import { sheetApi } from "../../api/sheet";
 import { stockApi } from "../../api/stock";
+import { Business } from "../../api/business";
 import { useAuth } from "../../auth";
+import { useBusiness } from "../../business";
 import Icon from "../../components/Icon";
 import { money } from "../../i18n";
 import { dateText } from "../purchases/common";
@@ -26,6 +28,10 @@ const EMPTY: Template = {
   by_weight: false, track_lots: false, track_serials: false, warranty_months: 0, service: false, season_id: null, max_price: null, image: null,
   active: true,
 };
+// A new article starts with the defaults of the type of shop (Administration › Activité).
+const newTemplate = (b: Business): Template => ({
+  ...EMPTY, tva_rate: b.defaults.tva, uom: b.defaults.uom, track_lots: b.features.expiry !== false && b.defaults.track_lots,
+});
 const comboKey = (ids: number[]) => [...ids].sort((a, b) => a - b).join(",");
 const NO_CHECK: ArticleCheck = { names: [], codes: [] };
 
@@ -72,8 +78,10 @@ export default function ArticleForm({
 }) {
   const { t, catErr, warn, lang } = useCatT();
   const { allowed, me } = useAuth();
+  // A switched-off feature hides its fields, unless this article already uses it.
+  const { business, on } = useBusiness();
   const [templateId, setTemplateId] = useState(id);
-  const [tpl, setTpl] = useState<Template | null>(id === null ? { ...EMPTY } : null);
+  const [tpl, setTpl] = useState<Template | null>(id === null ? newTemplate(business) : null);
   const [rows, setRows] = useState<Row[]>(id === null ? [blankVariant()] : []);
   const [attributes, setAttributes] = useState<Attribute[]>([]);
   const [seasons, setSeasons] = useState<Season[]>([]);
@@ -238,7 +246,7 @@ export default function ArticleForm({
   function startNew() {
     setTemplateId(null);
     setSavedTrack(false);
-    setTpl({ ...EMPTY, category_id: tpl!.category_id, tva_rate: tpl!.tva_rate, service: tpl!.service, season_id: tpl!.season_id ?? null });
+    setTpl({ ...newTemplate(business), category_id: tpl!.category_id, tva_rate: tpl!.tva_rate, service: tpl!.service, season_id: tpl!.season_id ?? null });
     setRows([blankVariant()]);
     setPicked(new Set());
     setOpenCodes(new Set());
@@ -296,6 +304,16 @@ export default function ArticleForm({
     const hasStock = rows.some((r) => r.id !== null && r.stock_qty !== 0);
     if (on && templateId !== null && !savedTrack && hasStock) return setRegistering(true);
     set("track_serials", on);
+  }
+  // Phones, tablets…: a new article of these categories gets its serial number (IMEI) and the usual warranty.
+  function pickCategory(categoryId: number | null) {
+    const serial = templateId === null && categoryId !== null && on("serials") && !service && !tpl!.by_weight
+      && business.defaults.serial_category_ids.includes(categoryId);
+    setTpl({
+      ...tpl!, category_id: categoryId,
+      ...(serial ? { track_serials: true, warranty_months: tpl!.warranty_months || business.defaults.warranty_months } : {}),
+    });
+    if (serial) setMore(true);
   }
   const qtyStep = unit ? "1" : "any";
 
@@ -562,17 +580,17 @@ export default function ArticleForm({
             </span>
           )}
         </label>
-        <label>
+        {(on("services") || service) && <label>
           {t("cat_kind")}
           <select value={service ? "service" : "product"} onChange={(e) => setService(e.target.value === "service")}>
             <option value="product">{t("cat_kind_product")}</option>
             <option value="service">{t("cat_kind_service")}</option>
           </select>
           {service && <span className="hint">{t("cat_service_hint")}</span>}
-        </label>
+        </label>}
         <label>
           {t("cat_category")}
-          <select value={tpl.category_id ?? ""} onChange={(e) => set("category_id", e.target.value ? Number(e.target.value) : null)}>
+          <select value={tpl.category_id ?? ""} onChange={(e) => pickCategory(e.target.value ? Number(e.target.value) : null)}>
             <option value="">{t("cat_none")}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -581,7 +599,7 @@ export default function ArticleForm({
             ))}
           </select>
         </label>
-        {(seasons.length > 0 || !!tpl.season_id) && (
+        {((on("seasons") && seasons.length > 0) || !!tpl.season_id) && (
           <label>
             {t("cat_season")}
             <select value={tpl.season_id ?? ""} onChange={(e) => set("season_id", e.target.value ? Number(e.target.value) : null)}>
@@ -710,7 +728,7 @@ export default function ArticleForm({
                 )}
               </div>
             </div>
-            {!service && <label className="check">
+            {!service && (on("weighed") || tpl.by_weight) && <label className="check">
               <input
                 type="checkbox"
                 checked={tpl.by_weight}
@@ -732,20 +750,20 @@ export default function ArticleForm({
                 <span className="hint">{t("sh_net_hint")}</span>
               </label>
             )}
-            {!service && (
+            {!service && (on("expiry") || tpl.track_lots) && (
               <label className="check">
                 <input type="checkbox" checked={tpl.track_lots} onChange={(e) => set("track_lots", e.target.checked)} />
                 {t("cat_track_lots")}
               </label>
             )}
-            {!tpl.by_weight && !service && (
+            {!tpl.by_weight && !service && (on("serials") || !!tpl.track_serials) && (
               <label className="check">
                 <input type="checkbox" checked={!!tpl.track_serials} onChange={(e) => setTrack(e.target.checked)} />
                 {t("ser_track")}
               </label>
             )}
             {tpl.track_serials && <p className="help">{t("ser_track_hint")}</p>}
-            {!service && (
+            {!service && (on("serials") || !!tpl.warranty_months) && (
               <label>
                 {t("ser_warranty_months")}
                 <input type="number" min={0} max={120} step={1} value={tpl.warranty_months ?? 0}
@@ -763,7 +781,7 @@ export default function ArticleForm({
             </fieldset>
           )}
 
-          <fieldset className="card attr-pick" disabled={!editable}>
+          {(on("variants") || !simple) && <fieldset className="card attr-pick" disabled={!editable}>
             <h3>{t("cat_variants_section")}</h3>
             {attributes.length === 0 ? (
               <p className="help">{t("cat_no_attributes")}</p>
@@ -791,7 +809,7 @@ export default function ArticleForm({
                 </div>
               </>
             )}
-          </fieldset>
+          </fieldset>}
         </>
       )}
 

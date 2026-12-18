@@ -1,6 +1,7 @@
 import { dayText } from "../../api/serial";
 import { Barcode } from "../catalog/barcode";
 import { Report, SessionHeader, TicketData, TvaRow } from "../../api/till";
+import { lastBusiness } from "../../business";
 import { Key, money, useT } from "../../i18n";
 import { articleCount, methodKey } from "./common";
 
@@ -113,7 +114,10 @@ function netTva(a: TvaRow[], b: TvaRow[]) {
 }
 
 export function TicketPaper({ ticket }: { ticket: TicketData }) {
-  const { t } = useT();
+  const { t, lang } = useT();
+  // The line of the shop under the receipt (Administration › Activité), in the receipt's language.
+  const { receipt_footer, receipt_footer_ar } = lastBusiness().defaults;
+  const footer = (lang === "ar" ? receipt_footer_ar || receipt_footer : receipt_footer || receipt_footer_ar).trim();
   const change = ticket.payments.reduce((s, p) => s + (p.tendered != null ? p.tendered - p.amount : 0), 0);
   const promos = ticket.lines.reduce((s, l) => s + (l.promo_discount ?? 0), 0);
   // An exchange prints the goods given back, the new goods and the difference on one ticket.
@@ -190,6 +194,7 @@ export function TicketPaper({ ticket }: { ticket: TicketData }) {
       <Tva rows={back ? netTva(ticket.tva, back.tva) : ticket.tva} />
       {/* Scanned at the till to find the ticket again (refund, exchange). */}
       {ticket.kind === "sale" && <Barcode code={String(ticket.id)} barHeight={28} className="paper-barcode" />}
+      {footer && <p className="paper-foot">{footer}</p>}
       <p className="paper-foot">{t("till_thanks")}</p>
     </div>
   );

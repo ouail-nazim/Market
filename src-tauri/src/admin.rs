@@ -5,6 +5,10 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+// Posts (PCs, browsers, phones) and the register each one is bound to.
+#[path = "device.rs"]
+pub mod device;
+
 #[derive(Serialize, Deserialize, Default)]
 pub struct Company {
     pub name: String,
@@ -135,9 +139,27 @@ pub struct Register {
     pub active: bool,
 }
 
-pub fn list_registers(conn: &Connection) -> Result<Vec<Register>> {
-    let mut stmt = conn.prepare("SELECT id, store_id, name, active FROM register ORDER BY store_id, name")?;
-    let rows = stmt.query_map([], |r| Ok(Register { id: r.get(0)?, store_id: r.get(1)?, name: r.get(2)?, active: r.get(3)? }))?;
+// A register as listed, with the names of the posts bound to it (not revoked).
+#[derive(Serialize)]
+pub struct RegisterRow {
+    #[serde(flatten)]
+    pub register: Register,
+    pub posts: Vec<String>,
+}
+
+pub fn list_registers(conn: &Connection) -> Result<Vec<RegisterRow>> {
+    let mut stmt = conn.prepare(
+        "SELECT r.id, r.store_id, r.name, r.active,
+                (SELECT json_group_array(d.name) FROM device d WHERE d.register_id = r.id AND d.status != 'revoked')
+         FROM register r ORDER BY r.store_id, r.name",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        let posts: String = r.get(4)?;
+        Ok(RegisterRow {
+            register: Register { id: r.get(0)?, store_id: r.get(1)?, name: r.get(2)?, active: r.get(3)? },
+            posts: serde_json::from_str(&posts).unwrap_or_default(),
+        })
+    })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Sections from "../components/Sections";
 import { useAuth } from "../auth";
+import { useBusiness } from "../business";
 import { Key, useT } from "../i18n";
 import { CREDIT, READ } from "./customers/common";
 import Credit from "./customers/Credit";
@@ -26,7 +27,8 @@ const TABS: { id: Tab; label: Key; perms: string[] }[] = [
 export default function Customers() {
   const { t } = useT();
   const { allowed } = useAuth();
-  const tabs = TABS.filter((x) => x.perms.some(allowed));
+  const { on } = useBusiness();
+  const tabs = TABS.filter((x) => x.perms.some(allowed) && (x.id !== "credit" || on("credit")));
   const [tab, setTab] = useState<Tab>("customers");
   // Open customer sheet: a number, "new", or none (the list).
   const [sheet, setSheet] = useState<number | "new" | null>(null);

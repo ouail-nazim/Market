@@ -1,0 +1,19 @@
+.licence { display: flex; flex-direction: column; gap: 16px; }
+.licence-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 8px 0 0; }
+.licence-facts dt { color: var(--md-on-surface-variant); font-size: 13px; font-weight: 600; }
+.licence-facts dd { margin: 0; }
+.licence-red { color: var(--md-error); font-weight: 700; }
+.licence-key { grid-column: 1 / -1; }
+.licence-key textarea { font-family: ui-monospace, monospace; font-size: 14px; letter-spacing: 0.04em; resize: vertical; }
+
+/* Banners: small, on top of every screen (the till included), never blocking. */
+.licence-banner { display: flex; align-items: center; gap: 10px; padding: 6px 16px; font-size: 13px; font-weight: 600;
+  background: var(--md-warning-container); color: var(--md-warning); }
+.licence-banner.info { background: var(--md-surface-high); color: var(--md-on-surface-variant); }
+.licence-banner.red { background: var(--md-error); color: var(--md-on-error, #fff); }
+.licence-banner > span:first-child { flex: 1; min-width: 0; }
+.licence-banner button { padding: 2px 10px; min-height: 0; font-size: 12.5px; color: inherit; white-space: nowrap; }
+.licence-banner.red button { border: 1px solid currentColor; }
+.licence-banner.red button:hover:not(:disabled) { background: rgb(255 255 255 / 0.15); }
+.licence-dialog { max-width: 760px; width: 100%; max-height: 92vh; overflow: auto; }
+.licence-update { text-align: center; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CustomerRow, customersApi, LoyaltySettings } from "../../api/customers";
 import { ExchangeBack, LineIn, Method, METHODS, PaymentIn, Quote, SaleResult, tillApi } from "../../api/till";
 import { useAuth } from "../../auth";
+import { useBusiness } from "../../business";
 import { money, toCentimes, useT } from "../../i18n";
 import { methodKey, Modal } from "./common";
 
@@ -29,6 +30,7 @@ export default function Payment({
 }) {
   const { t, err } = useT();
   const { allowed } = useAuth();
+  const { on } = useBusiness();
   const [payments, setPayments] = useState<PaymentIn[]>([]);
   const [method, setMethod] = useState<Method>("cash");
   const [input, setInput] = useState("");
@@ -51,7 +53,9 @@ export default function Payment({
   // The field shows once the first quote is in: focus it then, or the amount typed is lost.
   useEffect(() => field.current?.focus(), [method, payments, !!quote]);
 
-  const usable = METHODS.filter((m) => (m !== "credit" || allowed("pos.credit_sale")) && (m !== "points" || loyalty?.enabled !== false));
+  // Customer credit and loyalty points switched off (Administration › Activité): their keys are not offered.
+  const usable = METHODS.filter((m) => (m !== "credit" || (allowed("pos.credit_sale") && on("credit")))
+    && (m !== "points" || (loyalty?.enabled !== false && on("loyalty"))));
   const paid = payments.reduce((s, p) => s + p.amount, 0);
   const remaining = quote ? quote.goods - paid : 0;
   const tendered = input.trim() ? toCentimes(input) : quote?.cash_due ?? 0;
@@ -63,6 +67,7 @@ export default function Payment({
   const overLimit = !!customer && (!customer.credit_allowed || (customer.credit_limit > 0 && creditAfter > customer.credit_limit));
 
   function pick(m: Method) {
+    if (!usable.includes(m)) return;
     if ((m === "credit" || m === "points") && !customer) return setError(t("till_customer_needed"));
     setError("");
     setMethod(m);

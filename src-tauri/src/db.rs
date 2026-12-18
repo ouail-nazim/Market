@@ -159,7 +159,8 @@ BEGIN SELECT RAISE(ABORT, 'audit_log_is_append_only'); END;
     crate::purchase::MIGRATION_2, crate::stock::MIGRATION_2, crate::sheet::MIGRATION, crate::serial::MIGRATION,
     crate::catalog::MIGRATION, crate::customer::MIGRATION_2, crate::reports::MIGRATION_2,
     crate::catalog::MIGRATION_2, crate::sav::MIGRATION, crate::catalog::MIGRATION_3,
-    crate::reservation::MIGRATION, crate::stock::MIGRATION_3];
+    crate::reservation::MIGRATION, crate::stock::MIGRATION_3, crate::admin::device::MIGRATION,
+    crate::api::licence::MIGRATION, crate::business::MIGRATION];
 
 // Phases 2 to 4: catalogue (templates, variants, barcodes, prices), till (sessions, payments) and stock
 // (locations, moves, lots). `product` is the variant: what is sold, scanned and stocked.
@@ -527,6 +528,7 @@ pub(crate) fn user_err<T>(code: impl Into<String>) -> Result<T> {
 pub fn open(path: &Path) -> Result<Connection> {
     let conn = Connection::open(path)?;
     conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;")?;
+    crate::api::update::backup_before_migrations(&conn, path, MIGRATIONS.len() as i64)?;
     migrate(&conn)?;
     crate::auth::ensure_roles(&conn)?;
     Ok(conn)

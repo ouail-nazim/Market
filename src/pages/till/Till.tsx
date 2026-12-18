@@ -5,6 +5,7 @@ import {
   ExchangeBack, ExchangeQuote, ExchangeResult, LineIn, newUid, Quote, Report, SaleResult, SessionHeader, TicketData, TillProduct, tillApi,
 } from "../../api/till";
 import { useAuth } from "../../auth";
+import { useBusiness } from "../../business";
 import { Key, money, useT } from "../../i18n";
 import { AmountDialog, articleCount, Modal } from "./common";
 import { InvoiceForDialog, printInvoice } from "../customers/Dialogs";
@@ -69,12 +70,13 @@ export default function Till({
   denominations,
   onClosed,
 }: {
-  session: SessionHeader & { register_id: number; auto_print: boolean };
+  session: SessionHeader & { register_id: number; auto_print: boolean; post_name?: string | null };
   denominations: number[];
   onClosed: (z: Report) => void;
 }) {
   const { t, err, lang } = useT();
   const { allowed, can } = useAuth();
+  const { on } = useBusiness();
   const [uid, setUid] = useState(newUid);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [selected, setSelected] = useState(-1);
@@ -462,7 +464,8 @@ export default function Till({
   return (
     <div className="till">
       <header className="till-bar">
-        <span className="till-who">{t("till_session_of", { register: session.register, cashier: session.cashier, opened: session.opened.slice(11, 16) })}</span>
+        <span className="till-who">{t("till_session_of", { register: session.register, cashier: session.cashier, opened: session.opened.slice(11, 16) })}
+          {session.post_name && <> · {t("till_post", { name: session.post_name })}</>}</span>
         <span className="spacer" />
         {allowed("pos.refund") && <button onClick={() => setDialog("refund")}>{t("till_refund")}</button>}
         {allowed("pos.refund") && allowed("pos.sell") && (
@@ -471,7 +474,7 @@ export default function Till({
           </button>
         )}
         {allowed("cash.movement") && <button onClick={() => setDialog("cash")}>{t("till_cash_move")}</button>}
-        {allowed("customer.payment") && <button onClick={() => setDialog("customer_payment")}>{t("till_customer_payment")}</button>}
+        {allowed("customer.payment") && on("credit") && <button onClick={() => setDialog("customer_payment")}>{t("till_customer_payment")}</button>}
         {allowed("cash.open_drawer") && <button onClick={openDrawer}>{t("till_open_drawer")}</button>}
         {allowed("pos.x_report") && <button onClick={xReport}>{t("till_x_report")}</button>}
         <button disabled={!last} onClick={() => last && (setPrint({ ticket: last.ticket }), printSoon())}>

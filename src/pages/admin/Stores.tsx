@@ -61,8 +61,11 @@ export default function Stores() {
     }
   }
 
+  // One click: the next "Caisse N" of the store, renamed afterwards if needed.
   function addRegister(s: Store) {
-    setNaming({ store: s, register: null });
+    const regs = registers.filter((r) => r.store_id === s.id);
+    const n = Math.max(0, ...regs.map((r) => Number(/(\d+)\s*$/.exec(r.name)?.[1] ?? 0))) + 1;
+    run(() => api.saveRegister({ id: null, store_id: s.id!, name: `${t("dev_kind_till")} ${n}`, active: true }));
   }
 
   function renameRegister(r: Register) {
@@ -71,7 +74,7 @@ export default function Stores() {
 
   async function saveRegisterName(name: string) {
     const r = naming!.register;
-    await api.saveRegister(r ? { ...r, name } : { id: null, store_id: naming!.store.id!, name, active: true });
+    await api.saveRegister(r ? { id: r.id, store_id: r.store_id, name, active: r.active } : { id: null, store_id: naming!.store.id!, name, active: true });
     await reload();
   }
 
@@ -149,8 +152,11 @@ export default function Stores() {
                           {regs.map((r) => (
                             <span key={r.id} className={r.active ? "register" : "register off"}>
                               {r.name}
+                              <small className="muted">
+                                {r.posts?.length ? t("adm_register_posts", { names: r.posts.join(", ") }) : t("adm_register_no_post")}
+                              </small>
                               <button className="ghost" onClick={() => renameRegister(r)}>{t("adm_rename")}</button>
-                              <button className="ghost" onClick={() => run(() => api.saveRegister({ ...r, active: !r.active }))}>
+                              <button className="ghost" onClick={() => run(() => api.saveRegister({ id: r.id, store_id: r.store_id, name: r.name, active: !r.active }))}>
                                 {r.active ? t("adm_deactivate") : t("adm_activate")}
                               </button>
                             </span>

@@ -2,13 +2,16 @@ import { ComponentType, useCallback, useEffect, useMemo, useRef, useState } from
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-arabic";
 import "./App.css";
-import { api, Me, session, setApprovalHandler, setSessionEndHandler } from "./api";
+import { api, device, Hello, Me, session, setApprovalHandler, setDeviceRefusedHandler, setSessionEndHandler } from "./api";
 import { Auth, AuthContext, makeAuth } from "./auth";
+import { Business, businessApi, Feature } from "./api/business";
+import { ALL_ON, BusinessContext, keepBusiness } from "./business";
 import ApprovalDialog from "./components/ApprovalDialog";
 import BrandLogo from "./components/BrandLogo";
 import Icon, { IconName } from "./components/Icon";
 import { SectionSlot } from "./components/Sections";
 import UserMenu from "./components/UserMenu";
+import LicenceBanner from "./components/LicenceBanner";
 import { Key, Lang, LangContext, translate } from "./i18n";
 import Admin from "./pages/admin/Admin";
 import Customers from "./pages/Customers";
@@ -20,16 +23,22 @@ import Login from "./pages/Login";
 import Pos from "./pages/Pos";
 import Products from "./pages/Products";
 import Setup from "./pages/Setup";
+import Station from "./pages/Station";
 import Count from "./pages/stock/Count";
 import Stock from "./pages/stock/Stock";
+import { listen } from "@tauri-apps/api/event";
+import { inTauri, station } from "./station";
+import Pairing from "./pages/Pairing";
 import { applyBranding, Branding, BrandingContext, cacheBranding, cachedBranding } from "./theme";
 
 // Colours and name of the shop from the last visit, before the first paint.
 const firstBranding = cachedBranding();
 applyBranding(firstBranding);
 
-const PAGES: { key: Key; icon: IconName; view: ComponentType; visible: (a: Auth) => boolean }[] = [
-  { key: "pos", icon: "pos", view: Pos, visible: (a) => a.allowed("pos.sell") },
+// feature: hidden while that feature is switched off (Administration › Activité).
+const PAGES: { key: Key; icon: IconName; view: ComponentType; visible: (a: Auth) => boolean; feature?: Feature }[] = [
+  // An office PC or a phone without a register has no till (Admin › Postes).
+  { key: "pos", icon: "pos", view: Pos, visible: (a) => a.allowed("pos.sell") && a.me.post?.has_till !== false },
   { key: "products", icon: "products", view: Products, visible: (a) => a.allowed("stock.view") },
   { key: "stock", icon: "stock", view: Stock, visible: (a) => a.allowed("stock.view") },
   { key: "count", icon: "barcode", view: Count, visible: (a) => a.allowed("stock.count") },
@@ -40,23 +49,24 @@ const PAGES: { key: Key; icon: IconName; view: ComponentType; visible: (a: Auth)
     visible: (a) => ["pos.sell", "customer.create", "customer.edit"].some(a.allowed),
   },
   { key: "purchases", icon: "truck", view: Purchases, visible: (a) => a.allowed("purchase.view") },
-  { key: "sav", icon: "wrench", view: Sav, visible: (a) => a.allowed("sav.view") || a.allowed("sav.edit") },
+  { key: "sav", icon: "wrench", view: Sav, visible: (a) => a.allowed("sav.view") || a.allowed("sav.edit"), feature: "sav" },
   {
     key: "reservations",
     icon: "cart",
     view: Reservations,
     visible: (a) => a.allowed("reservation.view") || a.allowed("reservation.edit"),
+    feature: "reservations",
   },
   { key: "reports", icon: "chart", view: Reports, visible: (a) => a.allowed("report.sales") || a.allowed("report.own_register") },
   {
     key: "admin",
     icon: "admin",
     view: Admin,
-    visible: (a) => ["admin.users", "admin.roles", "admin.settings", "admin.audit"].some(a.can),
+    visible: (a) => ["admin.users", "admin.roles", "admin.settings", "admin.devices", "admin.audit"].some(a.can),
   },
 ];
 
-type Phase = "loading" | "offline" | "setup" | "login" | "app";
+type Phase = "loading" | "offline" | "station" | "pairing" | "setup" | "login" | "app";
 type Theme = "light" | "dark";
 
 const systemTheme = (): Theme => (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -80,6 +90,9 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("theme") as Theme) || systemTheme());
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("menu") === "rail");
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Desktop app: role of this PC chosen, and the answer of the server while it waits for the admin.
+  const [hasRole, setHasRole] = useState(false);
+  const [pairing, setPairing] = useState<Hello | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -118,8 +131,28 @@ export default function App() {
 
   // The session is kept while the server is unreachable: the user goes back where they were.
   const start = useCallback(async () => {
-    api.branding().then(keepBranding, () => {});
     try {
+      if (inTauri) {
+        const info = await station.get();
+        setHasRole(!!info.config.role);
+        if (!info.config.role) return setPhase("station");
+        // The post id of the desktop app is the one of config.json, whatever the screens keep.
+        const kind = info.config.role === "server" ? "server" : info.config.kind ?? "till";
+        device.configure({ id: info.config.device_id, kind, name: info.hostname });
+      }
+      api.branding().then(keepBranding, () => {});
+      // Every post (desktop app, browser, phone) works once the admin accepted it (Admin › Postes).
+      // An older server without posts answers with an error: it lets everybody in.
+      const hello = await api.deviceHello().catch((e) => {
+        if (e === "server_unreachable") throw e;
+        return null;
+      });
+      if (hello && hello.status !== "approved") {
+        session.clear();
+        setMe(null);
+        setPairing(hello);
+        return setPhase("pairing");
+      }
       if (session.get()) {
         try {
           setMe(await api.me());
@@ -137,7 +170,7 @@ export default function App() {
   }, [keepBranding]);
 
   useEffect(() => {
-    if (phase !== "offline") return;
+    if (phase !== "offline" && phase !== "pairing") return;
     const timer = setInterval(start, 3000);
     return () => clearInterval(timer);
   }, [phase, start]);
@@ -146,6 +179,11 @@ export default function App() {
     setSessionEndHandler(() => {
       setMe(null);
       setPhase("login");
+    });
+    // Revoked or no longer accepted: back to the pairing screen at once.
+    setDeviceRefusedHandler(() => {
+      setMe(null);
+      start();
     });
     setApprovalHandler(
       (action) =>
@@ -156,6 +194,37 @@ export default function App() {
     );
     start();
   }, [start]);
+
+  // Tray menu of the server PC: "Type de poste…".
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = listen("station-open", () => setPhase("station"));
+    return () => void off.then((f) => f());
+  }, []);
+  const stationDone = () => {
+    session.clear();
+    setMe(null);
+    setPhase("loading");
+    start();
+  };
+
+  // Heartbeat of the post ("en ligne" in Admin › Postes); a revoked post leaves at once.
+  useEffect(() => {
+    if (phase !== "app") return;
+    const timer = setInterval(() => {
+      api.deviceHello().then(
+        (h) => {
+          if (h.status !== "approved") {
+            session.clear();
+            setMe(null);
+            start();
+          }
+        },
+        () => {},
+      );
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [phase, start]);
 
   const auth = useMemo(() => {
     if (!me) return null;
@@ -171,7 +240,17 @@ export default function App() {
     );
   }, [me]);
 
-  const pages = auth ? PAGES.filter((p) => p.visible(auth)) : [];
+  // The type of shop and its switches, read again after each sign-in and after Administration › Activité.
+  const [business, setBusiness] = useState<Business>(ALL_ON);
+  const loadBusiness = useCallback(() => {
+    businessApi.settings().then((b) => (keepBusiness(b), setBusiness(b)), () => {});
+  }, []);
+  useEffect(() => {
+    if (me) loadBusiness();
+  }, [me?.id, loadBusiness]);
+  const businessState = useMemo(() => ({ business, reload: loadBusiness }), [business, loadBusiness]);
+
+  const pages = auth ? PAGES.filter((p) => p.visible(auth) && (!p.feature || business.features[p.feature] !== false)) : [];
   useEffect(() => {
     if (pages.length && !pages.some((p) => p.key === page)) setPageState(pages[0].key);
   }, [pages, page]);
@@ -191,8 +270,16 @@ export default function App() {
             <button className="primary" onClick={start}>
               {t("retry")}
             </button>
+            {inTauri && <button onClick={() => setPhase("station")}>{t("station_change")}</button>}
           </div>
         </div>
+      )}
+      {phase === "station" && <Station onDone={stationDone} onCancel={hasRole ? start : null} />}
+      {phase === "pairing" && pairing && (
+        <Pairing
+          hello={pairing}
+          extra={inTauri && <button onClick={() => setPhase("station")}>{t("station_change")}</button>}
+        />
       )}
       {phase !== "app" && phase !== "loading" && (
         <div className="auth-tools">
@@ -202,12 +289,16 @@ export default function App() {
           <button onClick={toggleLang}>
             <Icon name="lang" size={18} /> {t("other_language")}
           </button>
+          {inTauri && hasRole && phase !== "station" && (
+            <button onClick={() => setPhase("station")}>{t("station_change")}</button>
+          )}
         </div>
       )}
       {phase === "setup" && <Setup onDone={start} />}
       {phase === "login" && <Login onDone={start} />}
       {phase === "app" && auth && (
         <AuthContext.Provider value={auth}>
+        <BusinessContext.Provider value={businessState}>
           <div className={`app${collapsed || page === "pos" ? " rail" : ""}`}>
             <aside className="drawer">
               <div className="drawer-brand">
@@ -244,6 +335,7 @@ export default function App() {
               </div>
             </aside>
             <div className="main">
+              <LicenceBanner />
               <header className="topbar">
                 <div className="topbar-row">
                   <h1 className="topbar-title">
@@ -280,6 +372,7 @@ export default function App() {
               </SectionSlot.Provider>
             </div>
           </div>
+        </BusinessContext.Provider>
         </AuthContext.Provider>
       )}
       {approvalFor && (

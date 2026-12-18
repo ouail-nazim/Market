@@ -2,7 +2,8 @@ import BrandLogo from "../components/BrandLogo";
 import { useBranding } from "../theme";
 import { FormEvent, useState } from "react";
 import { api, session } from "../api";
-import { useT } from "../i18n";
+import { BUSINESS_TYPES, BusinessType, businessApi } from "../api/business";
+import { Key, useT } from "../i18n";
 import { nameFirstRegister } from "./admin/Stores";
 
 export default function Setup({ onDone }: { onDone: () => void }) {
@@ -17,6 +18,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     confirm: "",
     pin: "",
   });
+  const [kind, setKind] = useState<BusinessType | "">("");
   const [demo, setDemo] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,8 +30,10 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       const { confirm: _, ...setup } = f;
-      const { token } = await api.setup(setup, demo);
+      const { token } = await api.setup(setup);
       session.set(token);
+      // The trade chosen: its feature switches, starter categories, and its example shop when asked.
+      await businessApi.firstRun(kind || "general", demo, token).catch(() => {});
       await nameFirstRegister(null, t("adm_first_register")).catch(() => {});
       onDone();
     } catch (x) {
@@ -51,6 +55,16 @@ export default function Setup({ onDone }: { onDone: () => void }) {
         <label>
           {t("store_name")}
           <input required value={f.store_name} onChange={set("store_name")} />
+        </label>
+        <label>
+          {t("biz_type")}
+          <select required value={kind} onChange={(e) => setKind(e.target.value as BusinessType)}>
+            <option value="" disabled>—</option>
+            {BUSINESS_TYPES.map((k) => (
+              <option key={k} value={k}>{t(`biz_type_${k}` as Key)}</option>
+            ))}
+          </select>
+          <small className="muted">{t("biz_type_hint")}</small>
         </label>
         <label>
           {t("admin_name")}
@@ -83,8 +97,8 @@ export default function Setup({ onDone }: { onDone: () => void }) {
         <label className="auth-check">
           <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
           <span>
-            {t("setup_demo")}
-            <small className="muted">{t("setup_demo_hint")}</small>
+            {t("setup_demo_type")}
+            <small className="muted">{t("setup_demo_type_hint")}</small>
           </span>
         </label>
         {error && <p className="msg error">{error}</p>}

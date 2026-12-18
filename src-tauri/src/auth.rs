@@ -75,6 +75,7 @@ pub const PERMISSIONS: &[(&str, [&str; 4])] = &[
     ("admin.users", [Y, N, N, N]),
     ("admin.roles", [Y, N, N, N]),
     ("admin.settings", [Y, N, N, N]),
+    ("admin.devices", [Y, Y, N, N]),
     ("sav.view", [Y, Y, Y, Y]),
     ("sav.edit", [Y, Y, Y, N]),
     ("sav.unlock_code", [Y, Y, N, N]),
@@ -212,6 +213,8 @@ pub struct Ctx {
     pub role_code: Option<String>,
     pub store_id: Option<i64>,
     pub perms: HashMap<String, String>,
+    // The approved post the call comes from (None: unknown post, with the post control off).
+    pub device: Option<crate::admin::device::Post>,
     token_hash: String,
     // Set by `require` when a manager approved the action; written to the next audit entry.
     approver: std::cell::Cell<Option<i64>>,
@@ -262,7 +265,8 @@ pub fn session(conn: &Connection, token: &str) -> Result<Ctx> {
         return user_err("unauthenticated");
     };
     conn.execute("UPDATE auth_session SET last_seen = ?1 WHERE token_hash = ?2", params![now(), hash])?;
-    Ok(Ctx { user_id, role_code, store_id, perms: role_perms(conn, role_id)?, token_hash: hash, approver: Default::default() })
+    Ok(Ctx { user_id, role_code, store_id, perms: role_perms(conn, role_id)?, device: None, token_hash: hash,
+            approver: Default::default() })
 }
 
 // "yes" passes; "approval" needs a fresh approval token from a manager (args.approval);
@@ -490,6 +494,18 @@ fn open_session(conn: &Connection, user_id: i64, store_id: Option<i64>) -> Resul
         params![token_hash(&token), user_id, store_id, t],
     )?;
     Ok(token)
+}
+
+// A session opened on a post: revoking the post ends it. It starts in the post's store when the user works there.
+pub fn attach_device(conn: &Connection, token: &str, device_id: &str, store_id: Option<i64>) -> Result<()> {
+    conn.execute(
+        "UPDATE auth_session SET device_id = ?1,
+           store_id = COALESCE((SELECT us.store_id FROM user_store us JOIN store s ON s.id = us.store_id
+                                WHERE us.user_id = auth_session.user_id AND us.store_id IS ?2 AND s.active = 1), store_id)
+         WHERE token_hash = ?3",
+        params![device_id, store_id, token_hash(token)],
+    )?;
+    Ok(())
 }
 
 pub fn logout(conn: &Connection, ctx: &Ctx) -> Result<()> {

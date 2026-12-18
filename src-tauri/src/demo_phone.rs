@@ -2065,8 +2065,10 @@ impl<'a> Shop<'a> {
         } else {
             let on_sale: Vec<usize> = (0..self.specs.len()).filter(|k| self.models[*k].on_sale && self.specs[*k].cat == "smartphones").collect();
             let k = self.pick_model(&on_sale);
-            let missing = self.models[k].items.iter().flatten().copied().find(|i| self.free(*i).unwrap_or(0.0) < 1.0);
-            let Some(i) = missing else { return Ok(()) };
+            // The model asked for first, else another one: the demo date decides which variants are sold out.
+            let missing = std::iter::once(k).chain(on_sale.iter().copied().filter(|m| *m != k))
+                .find_map(|m| self.models[m].items.iter().flatten().copied().find(|i| self.free(*i).unwrap_or(0.0) < 1.0).map(|i| (m, i)));
+            let Some((k, i)) = missing else { return Ok(()) };
             (Some(i), k, json!({ "product_id": self.items[i].pid, "qty": 1, "unit_price": null }))
         };
         let n = self.resa_count;

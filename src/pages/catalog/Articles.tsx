@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Brand, catalogApi, Category, Season, TemplateRow } from "../../api/catalog";
 import { useAuth } from "../../auth";
+import { useBusiness } from "../../business";
 import { money } from "../../i18n";
 import Icon from "../../components/Icon";
 import ArticleForm from "./ArticleForm";
@@ -12,6 +13,8 @@ import { inLang, twoNames, useCatT } from "./common";
 export default function Articles() {
   const { t, catErr, lang } = useCatT();
   const { allowed, can } = useAuth();
+  // Seasons switched off (Administration › Activité): no collections tab, no season filter.
+  const seasonsOn = useBusiness().on("seasons");
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [brandId, setBrandId] = useState<number | null>(null);
@@ -97,7 +100,7 @@ export default function Articles() {
       ))}
     </div>
   );
-  if (sub === "collections")
+  if (sub === "collections" && seasonsOn)
     return (
       <>
         {subTabs}
@@ -120,7 +123,7 @@ export default function Articles() {
 
   return (
     <>
-      {subTabs}
+      {seasonsOn && subTabs}
       <div className="toolbar">
         {allowed("product.edit") && (
           <button className="primary" onClick={() => setEditing("new")}>
@@ -152,7 +155,7 @@ export default function Articles() {
             </option>
           ))}
         </select>
-        {(seasons.length > 0 || seasonId !== null) && (
+        {seasonsOn && (seasons.length > 0 || seasonId !== null) && (
           <select
             aria-label={t("cat_season")}
             value={seasonId ?? ""}

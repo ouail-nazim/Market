@@ -682,6 +682,11 @@ pub fn build_from(conn: &Connection, profile: Profile, from: Option<NaiveDate>, 
 
 /// First run with the demo option: the company, the first store and the admin were just created by setup.
 pub fn fill_after_setup(conn: &Connection, token: &str, months: u32, seed: u64) -> Result<Summary> {
+    fill_profile_after_setup(conn, token, Profile::Essalam, months, seed)
+}
+
+/// Same, with the example shop of the trade chosen on the setup screen (business.rs).
+pub fn fill_profile_after_setup(conn: &Connection, token: &str, profile: Profile, months: u32, seed: u64) -> Result<Summary> {
     if count(conn, "SELECT COUNT(*) FROM product_template")? > 0 || count(conn, "SELECT COUNT(*) FROM sale")? > 0 {
         return user_err("demo_needs_empty_db");
     }
@@ -691,7 +696,7 @@ pub fn fill_after_setup(conn: &Connection, token: &str, months: u32, seed: u64) 
     let start = start_day(today, months);
     let _clock = ClockGuard;
     db::set_clock(Some(at(start - Duration::days(1), hm(7, 0))));
-    fill(conn, admin, Profile::Essalam, today, start, seed, false)
+    fill(conn, admin, profile, today, start, seed, false)
 }
 
 fn start_day(today: NaiveDate, months: u32) -> NaiveDate {

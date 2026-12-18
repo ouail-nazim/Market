@@ -474,3 +474,8 @@ button.primary kbd { background: rgba(255, 255, 255, 0.16); color: inherit; bord
   .pin-keys { grid-template-columns: repeat(3, 72px); }
 }
 @keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
+
+/* Pairing screen of a post not accepted yet */
+.pairing .pairing-code { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px 0 12px; padding: 12px; border-radius: var(--radius); background: var(--md-surface-low); }
+.pairing .pairing-code strong { font-size: 34px; letter-spacing: 6px; font-variant-numeric: tabular-nums; }
+.pairing .form { display: flex; flex-direction: column; gap: 8px; }

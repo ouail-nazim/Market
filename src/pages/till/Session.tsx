@@ -8,8 +8,11 @@ import { PrintArea, printSoon, ReportPaper } from "./Print";
 export function OpenSession({ state, onOpened }: { state: TillState; onOpened: () => void }) {
   const { t, err } = useT();
   const { allowed } = useAuth();
-  const free = state.registers.filter((r) => !r.busy_by);
-  const [registerId, setRegisterId] = useState<number | null>(free.length === 1 ? free[0].id : null);
+  // A post bound to a register opens that one only.
+  const bound = state.post?.register_id ?? null;
+  const registers = bound ? state.registers.filter((r) => r.id === bound) : state.registers;
+  const free = registers.filter((r) => !r.busy_by);
+  const [registerId, setRegisterId] = useState<number | null>(bound ?? (free.length === 1 ? free[0].id : null));
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,10 +42,12 @@ export function OpenSession({ state, onOpened }: { state: TillState; onOpened: (
     <div className="till-session card">
       <h1>{t("till_open_title")}</h1>
       <p className="muted">{t("till_open_intro")}</p>
-      {state.registers.length === 0 && <p className="msg error">{t("till_no_register")}</p>}
-      {state.registers.length > 0 && free.length === 0 && !takeOver && <p className="msg">{t("till_all_busy")}</p>}
+      {state.post && <p className="msg">{t("till_post", { name: state.post.name })}
+        {state.post.register && <> · {t("till_post_register", { register: state.post.register.name })}</>}</p>}
+      {registers.length === 0 && <p className="msg error">{t("till_no_register")}</p>}
+      {registers.length > 0 && free.length === 0 && !takeOver && <p className="msg">{t("till_all_busy")}</p>}
       <div className="register-tiles">
-        {state.registers.map((r) => (
+        {registers.map((r) => (
           <button
             key={r.id}
             className={registerId === r.id ? "primary" : r.busy_by ? "busy" : ""}
@@ -50,9 +55,11 @@ export function OpenSession({ state, onOpened }: { state: TillState; onOpened: (
           >
             <strong>{r.name}</strong>
             {r.busy_by && <small>{t("till_busy_by", { name: r.busy_by })}</small>}
+            {r.open_on && <small>{t("till_open_on", { post: r.open_on })}</small>}
           </button>
         ))}
       </div>
+      {takeOver && picked!.open_on && <p className="msg warn">{t("err_register_busy_on", { x: picked!.open_on })}</p>}
       {takeOver && <p className="msg warn">{t("till_take_over_intro", { name: picked!.busy_by! })}</p>}
       {takeOver && picked!.in_use && <p className="msg warn">{t("till_take_over_in_use", { name: picked!.busy_by! })}</p>}
       <h2>{takeOver ? t("till_take_over_count") : t("till_float")}</h2>

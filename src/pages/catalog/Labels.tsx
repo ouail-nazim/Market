@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { catalogApi, Category } from "../../api/catalog";
 import { LabelData, LabelRow, MissingCode, sheetApi } from "../../api/sheet";
 import { useAuth } from "../../auth";
+import { lastBusiness } from "../../business";
 import { Key, money } from "../../i18n";
 import { dateText } from "../customers/common";
 import { printPaper } from "../customers/print";
@@ -11,7 +12,8 @@ import { FORMATS, LABEL_CSS, LabelFormat, LabelSheets } from "./labelPaper";
 const FORMAT_KEY = "labels_format";
 const readFormat = (): LabelFormat => {
   const f = localStorage.getItem(FORMAT_KEY);
-  return f === "small" || f === "large" ? f : "medium";
+  // Not chosen yet on this computer: the size proposed for the type of shop (Administration › Activité).
+  return f === "small" || f === "medium" || f === "large" ? f : lastBusiness().defaults.label_format;
 };
 
 type Pick = { row: LabelRow; copies: number };

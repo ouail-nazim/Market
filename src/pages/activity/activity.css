@@ -1,0 +1,12 @@
+.activity { display: flex; flex-direction: column; gap: 16px; max-width: 980px; }
+.activity .wide { grid-column: 1 / -1; }
+.activity .feature-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 20px; }
+.activity label.check { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; padding: 8px 0; color: var(--md-on-surface); font-size: 14.5px; font-weight: 400; }
+.activity label.check input { width: auto; margin-top: 3px; }
+.activity label.check > span { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.activity label.check .badge { margin: 4px 0 0; white-space: normal; }
+.activity .serial-cats { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.activity .serial-cats legend { color: var(--md-on-surface-variant); font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
+.activity .chip { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--md-outline); border-radius: 999px; font-size: 13px; font-weight: 400; cursor: pointer; color: var(--md-on-surface); }
+.activity .chip.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.activity .chip input { width: auto; margin: 0; }

@@ -30,3 +30,12 @@ dist-ssr
 *.pem
 *.crt
 backups/
+
+# Licence vendor keys: only the public key (src-tauri/licence_public.key) belongs in the repo
+licence_private.key*
+*.private.key
+*_private.key
+*.lic
+ledger.csv
+supermarche-vendor/
+REPRISE.md

@@ -1,24 +1,28 @@
 import { createContext, useContext } from "react";
 import * as admin from "./i18n/admin";
+import * as business from "./i18n/business";
 import * as catalog from "./i18n/catalog";
 import * as core from "./i18n/core";
 import * as customers from "./i18n/customers";
+import * as devices from "./i18n/device";
 import * as purchase from "./i18n/purchase";
 import * as reports from "./i18n/reports";
 import * as labels from "./i18n/labels";
+import * as licence from "./i18n/licence";
 import * as sheet from "./i18n/sheet";
 import * as serial from "./i18n/serial";
 import * as sav from "./i18n/sav";
 import * as reservation from "./i18n/reservation";
 import * as shop from "./i18n/shop";
+import * as station from "./i18n/station";
 import * as stock from "./i18n/stock";
 import * as till from "./i18n/till";
 
 export type Lang = "fr" | "ar";
 
-const fr = { ...core.fr, ...admin.fr, ...catalog.fr, ...till.fr, ...stock.fr, ...shop.fr, ...purchase.fr, ...reports.fr, ...customers.fr, ...sheet.fr, ...labels.fr, ...serial.fr, ...sav.fr, ...reservation.fr };
+const fr = { ...core.fr, ...admin.fr, ...catalog.fr, ...till.fr, ...stock.fr, ...shop.fr, ...purchase.fr, ...reports.fr, ...customers.fr, ...sheet.fr, ...labels.fr, ...serial.fr, ...sav.fr, ...reservation.fr, ...station.fr, ...devices.fr, ...licence.fr, ...business.fr };
 type Dict = typeof fr;
-const ar: Dict = { ...core.ar, ...admin.ar, ...catalog.ar, ...till.ar, ...stock.ar, ...shop.ar, ...purchase.ar, ...reports.ar, ...customers.ar, ...sheet.ar, ...labels.ar, ...serial.ar, ...sav.ar, ...reservation.ar };
+const ar: Dict = { ...core.ar, ...admin.ar, ...catalog.ar, ...till.ar, ...stock.ar, ...shop.ar, ...purchase.ar, ...reports.ar, ...customers.ar, ...sheet.ar, ...labels.ar, ...serial.ar, ...sav.ar, ...reservation.ar, ...station.ar, ...devices.ar, ...licence.ar, ...business.ar };
 
 export type Key = keyof Dict;
 

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import pkg from "../package.json";
 import type { Branding } from "./theme";
 
 export interface Product {
@@ -36,6 +37,7 @@ export interface Me {
   store_id: number | null;
   stores: { id: number; name: string }[];
   permissions: Record<string, PermissionValue>;
+  post: Post | null;
 }
 
 export interface LoginUser {
@@ -71,6 +73,7 @@ export interface Register {
   store_id: number;
   name: string;
   active: boolean;
+  posts?: string[]; // posts bound to it (listing only)
 }
 
 export interface User {
@@ -129,6 +132,75 @@ export interface BackupList {
 const inTauri = "__TAURI_INTERNALS__" in window;
 const TOKEN_KEY = "session_token";
 
+export type PostKind = "till" | "office" | "phone" | "server";
+
+export interface Post {
+  id: string;
+  name: string;
+  kind: PostKind;
+  store_id: number | null;
+  register_id: number | null;
+  store: { id: number; name: string } | null;
+  register: { id: number; name: string } | null;
+  has_till: boolean;
+}
+
+// Answer of device_hello: the post as the server knows it.
+export interface Hello extends Post {
+  status: "pending" | "approved" | "revoked";
+  pairing_code: string;
+  control: boolean;
+}
+
+export interface DeviceRow {
+  id: string;
+  name: string;
+  kind: PostKind;
+  store_id: number | null;
+  store: string | null;
+  register_id: number | null;
+  register: string | null;
+  status: "pending" | "approved" | "revoked";
+  pairing_code: string;
+  last_seen: string | null;
+  last_ip: string | null;
+  version: string | null;
+  created: string;
+  approved_by: string | null;
+  approved: string | null;
+  online: boolean;
+  open_session: string | null; // "Caisse 1 · Karim"
+}
+
+// This post's stable id, made once and kept on the device. The desktop app may set id, kind and name
+// first (device.configure) from its first-launch screen; a browser guesses phone or till.
+const DEVICE_KEY = "device_id";
+export const device = {
+  id(): string {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      id = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  },
+  kind(): PostKind {
+    const k = localStorage.getItem("device_kind") as PostKind | null;
+    if (k) return k;
+    const phone = window.matchMedia?.("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+    return phone ? "phone" : "till";
+  },
+  name: () => localStorage.getItem("device_name"),
+  // The name typed on the pairing screen wins over a default one (`force`: the one typed).
+  configure(c: { id?: string; kind?: PostKind; name?: string }, force = false) {
+    if (c.id) localStorage.setItem(DEVICE_KEY, c.id);
+    if (c.kind) localStorage.setItem("device_kind", c.kind);
+    if (c.name && (force || !localStorage.getItem("device_name"))) localStorage.setItem("device_name", c.name);
+  },
+};
+export const APP_VERSION: string = pkg.version;
+
 export const session = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
@@ -146,8 +218,15 @@ export function setSessionEndHandler(fn: () => void) {
   onSessionEnd = fn;
 }
 
-async function raw<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
+// A post refused by the server (not approved yet, revoked, forgotten) goes back to the pairing screen.
+let onDeviceRefused = () => {};
+export function setDeviceRefusedHandler(fn: () => void) {
+  onDeviceRefused = fn;
+}
+
+async function raw<T>(cmd: string, plain: Record<string, unknown>): Promise<T> {
   const token = session.get();
+  const args = { ...plain, _device: device.id() };
   if (inTauri) return invoke<T>("call", { cmd, args, token });
   let res: Response, data;
   try {
@@ -174,6 +253,10 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
     if (code === "unauthenticated") {
       session.clear();
       onSessionEnd();
+    }
+    if (code === "device_pending" || code === "device_unknown" || code === "device_revoked") {
+      session.clear();
+      onDeviceRefused();
     }
     if (code.startsWith("approval_required:")) {
       const approval = await askApproval(code.slice("approval_required:".length));
@@ -244,5 +327,19 @@ export const api = {
     }),
   backupList: () => call<BackupList>("backup_list"),
   backupCreate: (folder: string | null) => call<{ file: string; size: number }>("backup_create", { folder }),
+  // posts
+  deviceHello: (name?: string | null) =>
+    raw<Hello>("device_hello", {
+      device_id: device.id(), name: name ?? device.name(), kind: device.kind(), version: APP_VERSION,
+    }),
+  deviceList: () => call<{ devices: DeviceRow[]; control: boolean; auto_accept: boolean }>("device_list"),
+  deviceSave: (d: {
+    id: string; name: string; kind: PostKind; store_id: number | null; register_id: number | null;
+    approve?: boolean; new_register?: string | null;
+  }) => call<{ register_id: number | null }>("device_save", { device: d }),
+  deviceRevoke: (id: string) => call<void>("device_revoke", { id }),
+  deviceForget: (id: string) => call<void>("device_forget", { id }),
+  deviceSettings: (s: { control?: boolean; auto_accept?: boolean }) =>
+    call<void>("device_settings", { control: s.control ?? null, auto_accept: s.auto_accept ?? null }),
   auditUsers: () => call<{ id: number; name: string }[]>("audit_users"),
 };

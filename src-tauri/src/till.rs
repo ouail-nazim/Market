@@ -148,8 +148,53 @@ fn my_session(conn: &Connection, ctx: &Ctx) -> Result<Option<Session>> {
         .optional()?)
 }
 
+// A session opened on a post is used from that post only. A post bound to the same register takes it over
+// (a PC swapped at the same till); any other post is refused, so one register never sells on two posts.
 fn current(conn: &Connection, ctx: &Ctx) -> Result<Session> {
-    my_session(conn, ctx)?.map_or_else(|| user_err("no_open_session"), Ok)
+    let s = my_session(conn, ctx)?.map_or_else(|| user_err("no_open_session"), Ok)?;
+    if let Some(post) = &ctx.device {
+        let (on, name): (Option<String>, Option<String>) = conn.query_row(
+            "SELECT cs.device_id, d.name FROM cash_session cs LEFT JOIN device d ON d.id = cs.device_id WHERE cs.id = ?1",
+            [s.id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        match on {
+            Some(on) if on != post.id && post.register_id != Some(s.register_id) && name.is_some() => {
+                return user_err(format!("session_on_other_post:{}", name.unwrap_or_default()));
+            }
+            Some(on) if on == post.id => {}
+            // A post bound to another register does not sell on this one (close it from here, then open its own).
+            _ if post.register_id.is_some_and(|r| r != s.register_id) => {
+                let name: String = conn.query_row("SELECT name FROM register WHERE id = ?1", [s.register_id], |r| r.get(0))?;
+                return user_err(format!("session_on_other_register:{name}"));
+            }
+            _ => {
+                conn.execute("UPDATE cash_session SET device_id = ?1 WHERE id = ?2", params![post.id, s.id])?;
+            }
+        }
+    }
+    Ok(s)
+}
+
+// A post bound to a register always opens that one; an office PC or a phone opens none.
+fn post_register(ctx: &Ctx, asked: Option<i64>) -> Result<i64> {
+    match &ctx.device {
+        Some(p) if p.register_id.is_some() => Ok(p.register_id.unwrap_or_default()),
+        Some(p) if !p.has_till() => user_err("no_till_on_post"),
+        _ => asked.map_or_else(|| user_err("bad_argument register_id"), Ok),
+    }
+}
+
+// The post a register's open session runs on, for "open on post X".
+fn open_on(conn: &Connection, register_id: i64) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT d.name FROM cash_session cs JOIN device d ON d.id = cs.device_id
+             WHERE cs.register_id = ?1 AND cs.state = 'open'",
+            [register_id],
+            |r| r.get(0),
+        )
+        .optional()?)
 }
 
 fn save_counts(conn: &Connection, session_id: i64, moment: &str, counts: &[Count]) -> Result<i64> {
@@ -189,12 +234,15 @@ pub fn open_session(conn: &Connection, ctx: &Ctx, register_id: i64, counts: &[Co
         |r| r.get(0),
     )?;
     if busy {
-        return user_err("register_busy");
+        return match open_on(conn, register_id)? {
+            Some(post) => user_err(format!("register_busy_on:{post}")),
+            None => user_err("register_busy"),
+        };
     }
     let tx = conn.unchecked_transaction()?;
     tx.execute(
-        "INSERT INTO cash_session (register_id, store_id, user_id, opened) VALUES (?1, ?2, ?3, ?4)",
-        params![register_id, store_id, ctx.user_id, now()],
+        "INSERT INTO cash_session (register_id, store_id, user_id, opened, device_id) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![register_id, store_id, ctx.user_id, now(), ctx.device.as_ref().map(|p| &p.id)],
     )?;
     let id = tx.last_insert_rowid();
     let float = save_counts(&tx, id, "open", counts)?;
@@ -358,7 +406,8 @@ pub fn x_report(conn: &Connection, ctx: &Ctx, args: &Value) -> Result<Value> {
 
 pub fn close_session(conn: &Connection, ctx: &Ctx, counts: &[Count], args: &Value) -> Result<Value> {
     require_any(ctx, &["pos.session"])?;
-    let s = current(conn, ctx)?;
+    // Closing works from any post: the cashier counts the drawer and types it.
+    let s = my_session(conn, ctx)?.map_or_else(|| user_err("no_open_session"), Ok)?;
     close(conn, ctx, s.id, counts, args, None, Value::Null)
 }
 
@@ -534,7 +583,19 @@ fn set_auto_print(conn: &Connection, ctx: &Ctx, register_id: i64, on: bool, args
 pub fn till_state(conn: &Connection, ctx: &Ctx) -> Result<Value> {
     require_any(ctx, &["pos.sell", "pos.session"])?;
     let session = match my_session(conn, ctx)? {
-        Some(s) => Some(merge(header(conn, s.id)?, json!({ "register_id": s.register_id, "auto_print": auto_print(conn, s.register_id)? }))),
+        Some(s) => {
+            // A session opened before the posts (or on an unknown post) belongs to the first post that shows it.
+            if let Some(p) = ctx.device.as_ref().filter(|p| p.register_id.is_none_or(|r| r == s.register_id)) {
+                conn.execute("UPDATE cash_session SET device_id = ?1 WHERE id = ?2 AND device_id IS NULL", params![p.id, s.id])?;
+            }
+            let (post_id, post_name): (Option<String>, Option<String>) = conn.query_row(
+                "SELECT cs.device_id, d.name FROM cash_session cs LEFT JOIN device d ON d.id = cs.device_id WHERE cs.id = ?1",
+                [s.id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            Some(merge(header(conn, s.id)?, json!({ "register_id": s.register_id, "auto_print": auto_print(conn, s.register_id)?,
+                                                     "post_id": post_id, "post_name": post_name })))
+        }
         None => None,
     };
     let rows: Vec<(i64, String, Option<String>, Option<i64>)> = conn
@@ -552,7 +613,8 @@ pub fn till_state(conn: &Connection, ctx: &Ctx) -> Result<Value> {
             Some(sid) => in_use(conn, sid)?.0,
             None => false,
         };
-        registers.push(json!({ "id": id, "name": name, "busy_by": busy_by, "in_use": in_use }));
+        let open_on = if session_id.is_some() { open_on(conn, id)? } else { None };
+        registers.push(json!({ "id": id, "name": name, "busy_by": busy_by, "in_use": in_use, "open_on": open_on }));
     }
     let denominations: Vec<i64> = conn
         .query_row("SELECT value FROM setting WHERE key = 'cash_denominations'", [], |r| r.get::<_, String>(0))
@@ -561,7 +623,8 @@ pub fn till_state(conn: &Connection, ctx: &Ctx) -> Result<Value> {
         .split(',')
         .filter_map(|v| v.trim().parse().ok())
         .collect();
-    Ok(json!({ "session": session, "registers": registers, "denominations": denominations }))
+    let post = crate::admin::device::post_json(conn, &ctx.device)?;
+    Ok(json!({ "session": session, "registers": registers, "denominations": denominations, "post": post }))
 }
 
 // ---------- ticket ----------
@@ -1723,11 +1786,12 @@ fn run(conn: &Connection, ctx: &Ctx, cmd: &str, args: &Value) -> Result<Option<V
         "till_state" => till_state(conn, ctx)?,
         "session_open" => {
             require(conn, ctx, "pos.session", args)?;
-            json!(open_session(conn, ctx, arg(args, "register_id")?, &arg::<Vec<Count>>(args, "counts")?)?)
+            let register_id = post_register(ctx, arg(args, "register_id")?)?;
+            json!(open_session(conn, ctx, register_id, &arg::<Vec<Count>>(args, "counts")?)?)
         }
         "session_close" => close_session(conn, ctx, &arg::<Vec<Count>>(args, "counts")?, args)?,
         "session_take_over" => {
-            take_over_session(conn, ctx, arg(args, "register_id")?, &arg::<Vec<Count>>(args, "counts")?, args)?
+            take_over_session(conn, ctx, post_register(ctx, arg(args, "register_id")?)?, &arg::<Vec<Count>>(args, "counts")?, args)?
         }
         "x_report" => x_report(conn, ctx, args)?,
         "till_settings" => {

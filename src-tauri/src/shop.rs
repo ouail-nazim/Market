@@ -79,7 +79,8 @@ pub fn save_branding(conn: &Connection, ctx: &Ctx, b: &Branding) -> Result<Brand
 }
 
 pub fn dispatch(conn: &Connection, ctx: &Ctx, cmd: &str, args: &Value) -> Option<Result<Value>> {
-    run(conn, ctx, cmd, args).transpose()
+    // The type of shop and its feature switches (business.rs) belong to the shop settings.
+    run(conn, ctx, cmd, args).transpose().or_else(|| crate::business::dispatch(conn, ctx, cmd, args))
 }
 
 fn run(conn: &Connection, ctx: &Ctx, cmd: &str, args: &Value) -> Result<Option<Value>> {

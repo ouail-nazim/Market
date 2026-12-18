@@ -1,4 +1,4 @@
-import { call } from "../api";
+import { call, Post } from "../api";
 import { LineSerial } from "./serial";
 
 // Amounts are centimes.
@@ -26,10 +26,14 @@ export interface SessionHeader {
 
 export interface TillState {
   // auto_print: the ticket is printed after each payment (option of the register).
-  session: (SessionHeader & { register_id: number; auto_print: boolean }) | null;
+  // post_id / post_name: the post the session was opened on.
+  session: (SessionHeader & { register_id: number; auto_print: boolean; post_id?: string | null; post_name?: string | null }) | null;
   // in_use: open and active in the last 30 minutes; taking it over needs a manager for a cashier.
-  registers: { id: number; name: string; busy_by: string | null; in_use?: boolean }[];
+  // open_on: the post the open session runs on.
+  registers: { id: number; name: string; busy_by: string | null; in_use?: boolean; open_on?: string | null }[];
   denominations: number[];
+  // This post (Admin › Postes); null on an unknown post while the post control is off.
+  post?: Post | null;
 }
 
 export const METHODS = ["cash", "card", "edahabia", "baridimob", "credit", "voucher", "points"] as const;

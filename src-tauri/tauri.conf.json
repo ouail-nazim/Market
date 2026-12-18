@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Supermarche",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "com.supermarche.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -16,7 +16,9 @@
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
-        "minHeight": 640
+        "minHeight": 640,
+        "label": "main",
+        "visible": false
       }
     ],
     "security": {
@@ -39,6 +41,32 @@
       "icons/icon.ico"
     ],
     "shortDescription": "Gestion de supermarché",
-    "category": "Business"
+    "category": "Business",
+    "publisher": "Supermarche",
+    "longDescription": "Logiciel de gestion de magasin hors ligne : caisse, stock, achats, clients, rapports. Un PC serveur garde la base, les caisses et le bureau s'y connectent sur le réseau local.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "offlineInstaller",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "perMachine",
+        "installerHooks": "windows/hooks.nsh",
+        "languages": [
+          "French"
+        ],
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "language": "fr-FR"
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libayatana-appindicator3-1"
+        ]
+      }
+    }
   }
 }

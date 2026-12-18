@@ -1,5 +1,8 @@
 name: release
 
+# A tag v* (e.g. v1.0.0) builds the installers and attaches them to a draft GitHub Release:
+# Windows (one NSIS .exe, plus an .msi) and Ubuntu (.deb, .AppImage). No secret beyond GITHUB_TOKEN,
+# no code signing (Windows SmartScreen shows a warning, see README.md).
 on:
   push:
     tags: ["v*"]
@@ -37,13 +40,35 @@ jobs:
 
       - run: npm ci
 
+      # The desktop app embeds the built screens: they must exist before Rust compiles.
+      - name: Build the screens
+        run: npm run build
+
       - name: Unit tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
+      # .cargo/config.toml links the C runtime statically on Windows (no Visual C++ Redistributable).
+      # tauri.conf.json bundles the WebView2 offline installer: the .exe installs with no internet.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: Supermarché ${{ github.ref_name }}
+          releaseBody: |
+            Windows : `Supermarche_*_x64-setup.exe` (à installer d'abord sur le PC serveur, puis sur chaque caisse).
+            Ubuntu : `.deb` (ou `.AppImage`). Voir le README pour l'installation.
           releaseDraft: true
+          args: ${{ matrix.platform == 'windows-latest' && '--bundles nsis,msi' || '--bundles deb,appimage' }}
+
+      # Run by hand (no tag): the installers are kept as workflow artifacts instead of a release.
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type != 'tag'
+        with:
+          name: installers-${{ matrix.platform }}
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: ignore

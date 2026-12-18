@@ -1,8 +1,14 @@
 // One entry point for the desktop app (Tauri `call` command) and the HTTP server (POST /api/<cmd>).
-use crate::admin::{self, Company, Register, Store};
+use crate::admin::{self, device, Company, Register, Store};
 use crate::auth::{self, require, require_any, RoleInput, SetupInput, UserInput};
 use crate::db::{self, user_err, Customer, Error, Product, Result};
 use rusqlite::Connection;
+
+// Licence and updates; to move to lib.rs as `pub mod licence; pub mod update;` with the other modules.
+#[path = "licence.rs"]
+pub mod licence;
+#[path = "update.rs"]
+pub mod update;
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -26,6 +32,7 @@ fn public(conn: &Connection, cmd: &str, args: &Value) -> Option<Result<Value>> {
             }
             Ok(out)
         }),
+        "server_info" => update::server_info(conn),
         "login_users" => auth::login_users(conn),
         "shop_branding" => crate::shop::branding(conn).map(|b| serde_json::json!(b)),
         "login_pin" => arg(args, "user_id").and_then(|id| auth::login_pin(conn, id, &arg::<String>(args, "pin")?)),
@@ -36,12 +43,34 @@ fn public(conn: &Connection, cmd: &str, args: &Value) -> Option<Result<Value>> {
 }
 
 pub fn dispatch(conn: &Connection, token: Option<&str>, cmd: &str, args: &Value) -> Result<Value> {
+    dispatch_from(conn, token, cmd, args, None)
+}
+
+// `ip`: the address of the post that called (HTTP server), kept on its line in Admin › Postes.
+// Every call carries the post's id in args._device; see device.rs for who gets through.
+pub fn dispatch_from(conn: &Connection, token: Option<&str>, cmd: &str, args: &Value, ip: Option<&str>) -> Result<Value> {
+    let post = device::check(conn, cmd, args, ip)?;
+    if cmd == "device_hello" {
+        return device::hello(conn, args, ip);
+    }
     if let Some(result) = public(conn, cmd, args) {
-        return result;
+        let out = result?;
+        if let Some(t) = out.get("token").and_then(Value::as_str) {
+            if cmd == "setup" {
+                device::after_setup(conn, args, ip, t)?;
+            } else if let Some(p) = &post {
+                auth::attach_device(conn, t, &p.id, p.store_id)?;
+            }
+        }
+        return Ok(out);
     }
     let Some(token) = token else { return user_err("unauthenticated") };
-    let ctx = auth::session(conn, token)?;
+    let mut ctx = auth::session(conn, token)?;
+    ctx.device = post;
+    licence::gate(conn, cmd, args)?;
     for module in [
+        device::dispatch,
+        licence::dispatch,
         crate::catalog::dispatch,
         crate::till::dispatch,
         crate::stock::dispatch,
@@ -61,14 +90,16 @@ pub fn dispatch(conn: &Connection, token: Option<&str>, cmd: &str, args: &Value)
 
     Ok(match cmd {
         // session
-        "me" => auth::me(conn, &ctx)?,
+        "me" => me(conn, &ctx)?,
         "logout" => {
             auth::logout(conn, &ctx)?;
             Value::Null
         }
         "switch_store" => {
             auth::switch_store(conn, &ctx, arg(args, "store_id")?)?;
-            auth::me(conn, &auth::session(conn, token)?)?
+            let mut again = auth::session(conn, token)?;
+            again.device = ctx.device.clone();
+            me(conn, &again)?
         }
         "approve" => auth::approve(conn, &ctx, &arg::<String>(args, "action")?, &arg::<String>(args, "pin")?)?,
 
@@ -173,6 +204,12 @@ pub fn dispatch(conn: &Connection, token: Option<&str>, cmd: &str, args: &Value)
         }
         _ => return user_err(format!("unknown_command {cmd}")),
     })
+}
+
+fn me(conn: &Connection, ctx: &auth::Ctx) -> Result<Value> {
+    let mut out = auth::me(conn, ctx)?;
+    out["post"] = device::post_json(conn, &ctx.device)?;
+    Ok(out)
 }
 
 // Same file as the desktop app, so both modes show the same data (SQLite WAL allows it).

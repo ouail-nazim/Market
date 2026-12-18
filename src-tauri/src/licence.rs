@@ -271,12 +271,13 @@ fn effective_now(conn: &Connection) -> Result<(NaiveDateTime, bool)> {
 
 // ---------- status ----------
 
-// Days left and state for an end date. The last valid day is `expiry` itself.
+// Days left and state for an end date. The last valid day is `expiry` itself; the days left count today, like a
+// trial on its first day (30 of 30): 1 on the last valid day, 0 the day after.
 pub fn state_for(expiry: NaiveDate, today: NaiveDate, trial: bool) -> (&'static str, i64) {
-    let left = (expiry - today).num_days();
+    let left = (expiry - today).num_days() + 1;
     let state = match left {
-        l if l < 0 && (trial || -l > GRACE_DAYS) => "expired",
-        l if l < 0 => "grace",
+        l if l <= 0 && (trial || 1 - l > GRACE_DAYS) => "expired",
+        l if l <= 0 => "grace",
         _ if trial => "trial",
         l if l <= URGENT_DAYS => "urgent",
         l if l <= REMIND_DAYS => "reminder",
@@ -560,15 +561,18 @@ mod tests {
     #[test]
     fn days_left_reminders_and_grace() {
         let end = day("2026-12-31");
-        assert_eq!(state_for(end, day("2026-01-15"), false), ("ok", 350));
-        assert_eq!(state_for(end, day("2026-12-01"), false), ("reminder", 30));
-        assert_eq!(state_for(end, day("2026-12-21"), false), ("urgent", 10));
-        assert_eq!(state_for(end, end, false), ("urgent", 0));
-        assert_eq!(state_for(end, day("2027-01-01"), false), ("grace", -1));
-        assert_eq!(state_for(end, day("2027-01-07"), false), ("grace", -7));
-        assert_eq!(state_for(end, day("2027-01-08"), false), ("expired", -8));
+        assert_eq!(state_for(end, day("2026-01-15"), false), ("ok", 351));
+        assert_eq!(state_for(end, day("2026-12-01"), false), ("ok", 31));
+        assert_eq!(state_for(end, day("2026-12-02"), false), ("reminder", 30));
+        assert_eq!(state_for(end, day("2026-12-22"), false), ("urgent", 10));
+        // valid until tomorrow: today and tomorrow; the last valid day: 1 day left
+        assert_eq!(state_for(end, day("2026-12-30"), false), ("urgent", 2));
+        assert_eq!(state_for(end, end, false), ("urgent", 1));
+        assert_eq!(state_for(end, day("2027-01-01"), false), ("grace", 0));
+        assert_eq!(state_for(end, day("2027-01-07"), false), ("grace", -6));
+        assert_eq!(state_for(end, day("2027-01-08"), false), ("expired", -7));
         // a trial has no grace
-        assert_eq!(state_for(end, day("2027-01-01"), true), ("expired", -1));
+        assert_eq!(state_for(end, day("2027-01-01"), true), ("expired", 0));
     }
 
     #[test]
@@ -583,9 +587,13 @@ mod tests {
         let (conn, token) = fresh();
         let start: String = conn.query_row("SELECT value FROM setting WHERE key = 'licence.trial_start'", [], |r| r.get(0)).unwrap();
         let start = day(&start);
+        // Installed late in the evening: 30 days left on the first day, until the 30th day included.
+        crate::db::set_clock(Some(start.and_hms_opt(23, 52, 0).unwrap()));
+        let st = status(&conn).unwrap();
+        assert_eq!((st.mode, st.state, st.days_left, st.expiry), ("trial", "trial", 30, (start + Duration::days(29)).to_string()));
         crate::db::set_clock(Some((start + Duration::days(29)).and_hms_opt(9, 0, 0).unwrap()));
         let st = status(&conn).unwrap();
-        assert_eq!((st.mode, st.state, st.days_left), ("trial", "trial", 0));
+        assert_eq!((st.mode, st.state, st.days_left), ("trial", "trial", 1));
         crate::db::set_clock(Some((start + Duration::days(30)).and_hms_opt(9, 0, 0).unwrap()));
         assert!(status(&conn).unwrap().blocked);
         assert_eq!(code(call(&conn, &token, "create_sale", json!({}))), "licence_expired");
@@ -664,8 +672,8 @@ mod tests {
         assert_eq!(info["version"], crate::api::update::APP_VERSION);
         let schema: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
         assert!(schema > 0 && info["schema"].as_i64() == Some(schema));
-        assert_eq!(info["licence"]["state"], "urgent");
-        assert_eq!(info["licence"]["days_left"], 10);
+        assert_eq!(info["licence"]["state"], "reminder");
+        assert_eq!(info["licence"]["days_left"], 11);
         assert_eq!(info["licence"]["client"], "Jannah SARL");
         crate::db::set_clock(None);
     }

@@ -6,7 +6,8 @@ import { serialApi } from "../../api/serial";
 import { useAuth } from "../../auth";
 import { money, toCentimes, useT } from "../../i18n";
 import Attachments from "../purchases/Attachments";
-import { CashSourcePick, dateText, margin, pct, priceChange } from "../purchases/common";
+import { CashSourcePick, dateText, pct, priceChange } from "../purchases/common";
+import { priceMargin } from "../../margin";
 import { company, printPaper, ReceiptPaper } from "../purchases/print";
 import "../purchases/purchases.css";
 import { label, ProductSearch, qty, StateBadge, toQty } from "./common";
@@ -383,7 +384,7 @@ export function ReceiptView({ id, onBack }: { id: number; onBack: () => void }) 
                 const cost = done ? l.unit_cost : Math.round(inv.unitCost[i] ?? 0);
                 const change = draft ? priceChange(cost, l.last_price) : null;
                 const sale = l.new_sale_price ?? l.sale_price ?? 0;
-                const m = margin(sale, cost);
+                const m = sale > 0 ? priceMargin(sale, l.product_tva ?? l.tva_rate, cost) : null;
                 const size = packSize(l);
                 const inPacks = l.packs != null && size > 0;
                 const empty = !(l.qty > 0) && !(l.free_qty > 0);
@@ -504,7 +505,7 @@ export function ReceiptView({ id, onBack }: { id: number; onBack: () => void }) 
                       ) : (
                         money(sale)
                       )}
-                      {m !== null && <span className={`sub ${m < 0 ? "up" : ""}`}>{t("pur_margin")} {pct(m)}</span>}
+                      {m !== null && <span className={`sub ${m < 0 ? "up" : ""}`} title={t("pur_margin_hint")}>{t("pur_margin")} {pct(m)}</span>}
                     </td>
                     {done && <td className="num">{qty(l.returned ?? 0)}</td>}
                     {canReturn && (

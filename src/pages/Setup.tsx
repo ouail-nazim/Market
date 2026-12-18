@@ -18,7 +18,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     confirm: "",
     pin: "",
   });
-  const [kind, setKind] = useState<BusinessType | "">("");
+  const [kind, setKind] = useState<BusinessType>("general");
   const [demo, setDemo] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,10 +30,10 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       const { confirm: _, ...setup } = f;
-      const { token } = await api.setup(setup);
+      const { token } = await api.setup(setup, false, t("dev_server_name"));
       session.set(token);
       // The trade chosen: its feature switches, starter categories, and its example shop when asked.
-      await businessApi.firstRun(kind || "general", demo, token).catch(() => {});
+      await businessApi.firstRun(kind, demo, token).catch(() => {});
       await nameFirstRegister(null, t("adm_first_register")).catch(() => {});
       onDone();
     } catch (x) {
@@ -58,9 +58,8 @@ export default function Setup({ onDone }: { onDone: () => void }) {
         </label>
         <label>
           {t("biz_type")}
-          <select required value={kind} onChange={(e) => setKind(e.target.value as BusinessType)}>
-            <option value="" disabled>—</option>
-            {BUSINESS_TYPES.map((k) => (
+          <select value={kind} onChange={(e) => setKind(e.target.value as BusinessType)}>
+            {["general" as const, ...BUSINESS_TYPES.filter((k) => k !== "general")].map((k) => (
               <option key={k} value={k}>{t(`biz_type_${k}` as Key)}</option>
             ))}
           </select>

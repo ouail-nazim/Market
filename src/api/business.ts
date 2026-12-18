@@ -5,7 +5,7 @@ export const BUSINESS_TYPES = ["sacs", "cosmetiques", "phone", "superette", "par
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
 
 export const FEATURES = [
-  "serials", "sav", "services", "variants", "seasons", "reservations", "expiry", "weighed", "cutting", "loyalty", "credit",
+  "serials", "sav", "services", "variants", "seasons", "reservations", "expiry", "weighed", "unit_price", "cutting", "loyalty", "credit",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 

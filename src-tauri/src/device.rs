@@ -256,11 +256,12 @@ fn local_server(conn: &Connection, id: &str, name: Option<&str>, version: Option
         None
     };
     let t = now();
-    let name = name.unwrap_or("Serveur");
+    let name = name.unwrap_or(SERVER_NAME);
     conn.execute(
         "INSERT INTO device (id, name, kind, store_id, register_id, status, pairing_code, last_seen, version, created, approved)
          VALUES (?1, ?2, 'server', ?3, ?4, 'approved', ?5, ?6, ?7, ?6, ?6)
-         ON CONFLICT (id) DO UPDATE SET kind = 'server', store_id = ?3, register_id = ?4, status = 'approved', approved = ?6",
+         ON CONFLICT (id) DO UPDATE SET kind = 'server', store_id = ?3, register_id = ?4, status = 'approved', approved = ?6,
+             name = CASE WHEN name = 'Poste ' || pairing_code THEN ?2 ELSE name END",
         params![id, name, store, register, pairing_code()?, t, version],
     )?;
     if control_on(conn)? {
@@ -279,17 +280,31 @@ pub fn after_setup(conn: &Connection, args: &Value, ip: Option<&str>, token: &st
     let register: Option<i64> = conn.query_row("SELECT MIN(id) FROM register WHERE store_id IS ?1", [store], |r| r.get(0))?;
     let t = now();
     let code = pairing_code()?;
+    let name = server_name(args);
+    // The browser that made the setup said hello first and got a default name ("Poste 797192"): it becomes the server.
     conn.execute(
         "INSERT INTO device (id, name, kind, store_id, register_id, status, pairing_code, last_seen, last_ip, created, approved_by, approved)
-         VALUES (?1, 'Serveur', 'server', ?2, ?3, 'approved', ?4, ?5, ?6, ?5, ?7, ?5)
-         ON CONFLICT (id) DO UPDATE SET kind = 'server', store_id = ?2, register_id = ?3, status = 'approved', approved_by = ?7, approved = ?5",
-        params![id, store, register, code, t, ip, user],
+         VALUES (?1, ?8, 'server', ?2, ?3, 'approved', ?4, ?5, ?6, ?5, ?7, ?5)
+         ON CONFLICT (id) DO UPDATE SET kind = 'server', store_id = ?2, register_id = ?3, status = 'approved', approved_by = ?7, approved = ?5,
+             name = CASE WHEN name = 'Poste ' || pairing_code THEN ?8 ELSE name END",
+        params![id, store, register, code, t, ip, user, name],
     )?;
     set_setting(conn, "device_control", true)?;
     crate::auth::attach_device(conn, token, id, store)?;
     crate::auth::audit(conn, Some(user), store, "device.approve", Some(id.to_string()),
-                       json!({ "name": "Serveur", "kind": "server", "register_id": register }), None)
+                       json!({ "name": name, "kind": "server", "register_id": register }), None)
 }
+
+// The name of the server post in the language of the setup screen: "Serveur" or "الخادم".
+fn server_name(args: &Value) -> String {
+    args.get("server_name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty())
+        .map_or_else(|| SERVER_NAME.to_string(), |n| n.chars().take(60).collect())
+}
+
+pub const SERVER_NAME: &str = "Serveur";
+
+// Posts made before the server was named: a server still called by its default name ("Poste 797192").
+pub const MIGRATION_2: &str = "UPDATE device SET name = 'Serveur' WHERE kind = 'server' AND name = 'Poste ' || pairing_code;";
 
 // ---------- administration ----------
 
@@ -758,5 +773,32 @@ mod tests {
         call(&conn, SERVER, Some(&admin), "device_settings", json!({ "control": true })).unwrap();
         assert_eq!(code(call(&conn, OFFICE, None, "login_users", Value::Null)), "device_unknown");
         assert_eq!(hello(&conn, OFFICE, "Bureau", "office")["status"], "pending");
+    }
+
+    // One PC in a browser: its first hello has no name ("Poste 797192"); the setup makes it the server, named
+    // in the language of the setup screen. A name chosen by the admin is never changed.
+    #[test]
+    fn setup_names_the_single_post_server() {
+        let conn = db();
+        let h = call(&conn, SERVER, None, "device_hello", json!({ "device_id": SERVER, "kind": "till" })).unwrap();
+        assert_eq!(h["name"], format!("Poste {}", h["pairing_code"].as_str().unwrap()));
+        let out = call(&conn, SERVER, None, "setup", json!({ "server_name": "الخادم", "setup": {
+            "company_name": "Test", "store_name": "Magasin", "admin_name": "Admin", "login": "admin",
+            "password": "secret123", "pin": "1234" } }))
+        .unwrap();
+        let admin = out["token"].as_str().unwrap();
+        let me = call(&conn, SERVER, Some(admin), "me", Value::Null).unwrap();
+        assert_eq!((me["post"]["name"].as_str(), me["post"]["kind"].as_str()), (Some("الخادم"), Some("server")));
+
+        // A database made before: its server still has the default name; a renamed post keeps its name.
+        let old = db();
+        old.execute_batch("INSERT INTO device (id, name, kind, status, pairing_code, last_seen, created)
+                           VALUES ('a', 'Poste 123456', 'server', 'approved', '123456', 'x', 'x'),
+                                  ('b', 'Caisse du fond', 'server', 'approved', '654321', 'x', 'x'),
+                                  ('c', 'Poste 111111', 'till', 'approved', '111111', 'x', 'x');").unwrap();
+        old.execute_batch(super::MIGRATION_2).unwrap();
+        let names: Vec<String> = old.prepare("SELECT name FROM device ORDER BY id").unwrap()
+            .query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert_eq!(names, ["Serveur", "Caisse du fond", "Poste 111111"]);
     }
 }

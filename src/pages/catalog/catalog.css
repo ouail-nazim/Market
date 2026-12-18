@@ -241,3 +241,11 @@
 .catalog .table-wrap > .grid-table.edit { width: auto; min-width: 0; }
 .catalog .grid-table.edit td.cell .money, .catalog .grid-table.edit .cell-foot { width: 120px; max-width: 120px; margin-inline-start: auto; }
 .catalog .grid-table.edit td.missing { min-width: 120px; }
+/* Variants as a list: fits the form at 1160 px with the menu open; on a narrower screen it scrolls in its own frame. */
+.catalog .variant-table > .table { min-width: 100%; }
+.catalog .variant-table th { white-space: normal; }
+.catalog .variant-table th, .catalog .variant-table td { padding: 8px 8px; }
+.catalog .variant-table td select { width: auto; max-width: 150px; }
+.catalog .variant-table td input.money { width: 100px; }
+.catalog .variant-table td input[type="number"] { width: 90px; }
+.catalog .variant-table .net-content input { width: 70px; }

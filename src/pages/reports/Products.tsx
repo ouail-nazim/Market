@@ -3,12 +3,12 @@ import SeasonSales from "../catalog/SeasonSales";
 import { Company, ProductRow, reportsApi, Scope, SlowRow } from "../../api/reports";
 import { money, useT } from "../../i18n";
 import {
-  csvMoney, CsvButton, csvNum, daysBetween, DocHeader, downloadCsv, fmtDay, fmtPct, PeriodPicker, periodText, pct, PrintButton, qtyText,
+  csvMoney, CsvButton, csvNum, daysBetween, DocHeader, downloadCsv, fmtDay, fmtPct, PeriodPicker, periodText, marginPct, PrintButton, qtyText,
   ScopePicker, Segmented, Sort, SortTh, sumOf, today, useFilter, useLoad, usePrinter,
 } from "./common";
 
 type Key = "name" | "category" | "qty" | "net_ttc" | "ht" | "cost" | "margin" | "rate";
-const rate = (r: ProductRow) => pct(r.margin, r.ht) ?? -Infinity;
+const rate = (r: ProductRow) => marginPct(r.margin, r.ht) ?? -Infinity;
 
 export default function Products() {
   const { t } = useT();
@@ -73,7 +73,7 @@ function Sold({ byCategory }: { byCategory: boolean }) {
         t("rep_cost"), t("rep_margin"), t("rep_margin_rate")],
       ...rows.map((r) => [
         label(r), ...(byCategory ? [] : [cat(r)]), csvNum(r.qty), csvMoney(r.net_ttc), csvMoney(r.ht), csvMoney(r.cost), csvMoney(r.margin),
-        pct(r.margin, r.ht) == null ? "" : csvNum(Math.round(pct(r.margin, r.ht)! * 10) / 10),
+        marginPct(r.margin, r.ht) == null ? "" : csvNum(Math.round(marginPct(r.margin, r.ht)! * 10) / 10),
       ]),
     ]);
 
@@ -93,7 +93,7 @@ function Sold({ byCategory }: { byCategory: boolean }) {
       </thead>
       <tbody>
         {rows.map((r) => {
-          const p = pct(r.margin, r.ht);
+          const p = marginPct(r.margin, r.ht);
           return (
             <tr key={byCategory ? r.category_id ?? 0 : r.product_id}>
               <td>{label(r)}</td>
@@ -119,7 +119,7 @@ function Sold({ byCategory }: { byCategory: boolean }) {
           <td className="num">{money(total.ht)}</td>
           <td className="num">{money(total.cost)}</td>
           <td className="num">{money(total.margin)}</td>
-          <td className="num">{fmtPct(pct(total.margin, total.ht))}</td>
+          <td className="num">{fmtPct(marginPct(total.margin, total.ht))}</td>
         </tr>
       </tfoot>
     </table>

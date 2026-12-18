@@ -2133,4 +2133,24 @@ mod tests {
         pay(&conn, s, 10_000, "transfer", Some("VIR 1")).unwrap();
         assert!(aged_payables(&conn, "2026-12-14").unwrap()["rows"].as_array().unwrap().is_empty());
     }
+
+    // A line added from the search: its VAT is the article's (19 %), on the order and on the receipt made from it.
+    #[test]
+    fn order_line_takes_the_article_vat() {
+        let conn = mem();
+        let s = supplier(&conn, "Sarl Atlas");
+        let p = product(&conn, "Sac", "777", 3800);
+        let found = crate::stock::stock_levels(&conn, 1, "Sac", "", "2026-12-18").unwrap();
+        assert_eq!(found[0]["tva_rate"].as_i64(), Some(19), "the search gives the article's VAT to the new line");
+        let oid = save_order(&conn, 1, None, &OrderInput {
+            id: None, supplier_id: s, expected_date: None, note: None,
+            lines: vec![OrderLineInput { product_id: p, qty: 2.0, unit_price: 3800, tva_rate: None }],
+        }).unwrap();
+        let o = get_order(&conn, 1, oid).unwrap();
+        assert_eq!(o["lines"][0]["tva_rate"].as_i64(), Some(19));
+        assert_eq!(o["total_tva"].as_i64(), Some(2 * 722));
+        send_order(&conn, 1, oid).unwrap();
+        let rid = receive_order(&conn, 1, None, oid).unwrap();
+        assert_eq!(get_receipt(&conn, 1, rid).unwrap()["lines"][0]["tva_rate"].as_i64(), Some(19));
+    }
 }

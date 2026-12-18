@@ -169,7 +169,7 @@ Règles vérifiées par le serveur :
 
 ## 4. Codes-barres et packs
 
-Section « Codes et packs » (article sans variantes) ou bouton « Codes (n) » d'une variante : « Un code par conditionnement : la bouteille (1), le pack (6), le fardeau (24). »
+Section « Codes et packs » (article sans variantes) ou bouton « Codes (n) » d'une variante : « Un code par conditionnement : l'unité (1), le lot (6), le carton (24). »
 
 Chaque ligne de code a :
 

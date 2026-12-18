@@ -160,7 +160,8 @@ BEGIN SELECT RAISE(ABORT, 'audit_log_is_append_only'); END;
     crate::catalog::MIGRATION, crate::customer::MIGRATION_2, crate::reports::MIGRATION_2,
     crate::catalog::MIGRATION_2, crate::sav::MIGRATION, crate::catalog::MIGRATION_3,
     crate::reservation::MIGRATION, crate::stock::MIGRATION_3, crate::admin::device::MIGRATION,
-    crate::api::licence::MIGRATION, crate::business::MIGRATION];
+    crate::api::licence::MIGRATION, crate::business::MIGRATION, crate::admin::device::MIGRATION_2,
+    crate::business::MIGRATION_2];
 
 // Phases 2 to 4: catalogue (templates, variants, barcodes, prices), till (sessions, payments) and stock
 // (locations, moves, lots). `product` is the variant: what is sold, scanned and stocked.

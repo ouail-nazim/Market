@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Income as Data, reportsApi } from "../../api/reports";
 import { Key, money, useT } from "../../i18n";
 import {
-  csvMoney, CsvButton, DocHeader, downloadCsv, fmtPct, fmtPeriod, Lines, METHOD_ORDER, methodKey, PeriodPicker, periodText, pct, PrintButton,
+  csvMoney, CsvButton, DocHeader, downloadCsv, fmtPct, fmtPeriod, Lines, METHOD_ORDER, methodKey, PeriodPicker, periodText, marginPct, PrintButton,
   ScopePicker, Segmented, Signature, useFilter, useLoad, usePrinter,
   minus,
 } from "./common";
@@ -82,7 +82,7 @@ export function IncomeDoc({ d, granularity }: { d: Data; granularity: "day" | "m
             [t("rep_net_sales_ht"), money(s.ht)],
             [t("rep_cogs"), minus(s.cogs)],
             [t("rep_gross_margin"), money(s.margin), "total"],
-            [t("rep_margin_rate"), fmtPct(pct(s.margin, s.ht))],
+            [t("rep_margin_rate"), fmtPct(marginPct(s.margin, s.ht))],
           ]} />
           {sav && (
             <>

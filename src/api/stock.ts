@@ -20,6 +20,8 @@ export interface StockLevel {
   track_lots: number;
   track_serials: number;
   expiring: number;
+  // VAT of the article: the default VAT of a purchase line.
+  tva_rate?: number;
   uom?: "unit" | "kg" | "l";
   sale_price?: number;
   // Held by open customer reservations of the store.

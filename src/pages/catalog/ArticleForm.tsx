@@ -8,6 +8,7 @@ import { useAuth } from "../../auth";
 import { useBusiness } from "../../business";
 import Icon from "../../components/Icon";
 import { money } from "../../i18n";
+import { marginRate, priceHt } from "../../margin";
 import { dateText } from "../purchases/common";
 import { resizeImage } from "../../theme";
 import { qty } from "../stock/common";
@@ -18,11 +19,17 @@ type Row = Variant & { uid: number };
 
 let nextUid = 1;
 const row = (v: Variant): Row => ({ ...v, uid: nextUid++ });
-const blankVariant = (value_ids: number[] = [], sale_price = 0): Row =>
+const blankVariant = (value_ids: number[] = [], from?: Variant): Row =>
   row({
-    id: null, value_ids, sale_price, cost_price: 0, scale_code: null, active: true, barcodes: [],
+    id: null, value_ids, sale_price: 0, cost_price: 0, scale_code: null, active: true, barcodes: [],
     initial_qty: 0, name: "", stock_qty: 0, net_qty: null, net_uom: null, max_price: null,
+    ...(from ? copied(from) : {}),
   });
+// What a new variant takes from the main form (or the first variant with a price): prices and net content, never codes or stock.
+const copied = (v: Variant): Partial<Variant> => ({
+  sale_price: v.sale_price, cost_price: v.cost_price, max_price: v.max_price, net_qty: v.net_qty, net_uom: v.net_uom,
+});
+const modelRow = (rows: Variant[]) => rows.find((r) => r.sale_price > 0) ?? rows[0];
 const EMPTY: Template = {
   id: null, name: "", name_ar: null, category_id: null, brand_id: null, tva_rate: 19, uom: "unit",
   by_weight: false, track_lots: false, track_serials: false, warranty_months: 0, service: false, season_id: null, max_price: null, image: null,
@@ -44,14 +51,11 @@ const usesOptions = (t: Template, rows: Row[]) =>
   !!(t.name_ar || t.brand_id || t.by_weight || t.track_lots || t.track_serials || t.warranty_months || t.max_price || t.image) ||
   !isSimple(rows) || rows.some((r) => r.barcodes.length > 1 || !!r.max_price);
 
-// Sale prices include VAT, costs do not: the margin is worked out without VAT, like the article sheet and reports.
-export const priceHt = (ttc: number, tva: number) => Math.round((ttc * 100) / (100 + tva));
-
 function Margin({ price, cost, tva }: { price: number; cost: number; tva: number }) {
   const { t } = useCatT();
   const ready = price > 0 && cost > 0;
   const ht = priceHt(price, tva);
-  const pct = ready ? Math.round(((ht - cost) / cost) * 1000) / 10 : 0;
+  const pct = ready ? Math.round((marginRate(ht, cost) ?? 0) * 10) / 10 : 0;
   return (
     <div className={"field-stat" + (ready && ht < cost ? " bad" : "")} aria-live="polite">
       <span>{t("cat_margin")}</span>
@@ -200,8 +204,8 @@ export default function ArticleForm({
     }
     const kept = rows.filter((r) => r.id !== null || r.value_ids.length > 0 || r.barcodes.length > 0);
     const existing = new Set(kept.map((r) => comboKey(r.value_ids)));
-    const price = rows[0]?.sale_price ?? 0;
-    setRows([...kept, ...list.filter((c) => !existing.has(comboKey(c))).map((c) => blankVariant(c, price))]);
+    const model = modelRow(rows);
+    setRows([...kept, ...list.filter((c) => !existing.has(comboKey(c))).map((c) => blankVariant(c, model))]);
   }
 
   // Main barcode of a simple article: its code for one unit.
@@ -290,7 +294,9 @@ export default function ArticleForm({
   // A variant may have its own legal max price (a bigger size); without one, the article's applies.
   const rowMax = (r: Row) => (r.max_price && r.max_price > 0 ? r.max_price : max);
   const showMax = more || rows.some((r) => !!r.max_price);
-  const columns = used.length + 7 + (showMax ? 1 : 0);
+  // Net content (price per kg or litre on the label): shops selling by weight or volume, or an article that has one.
+  const showNet = !tpl.by_weight && (on("unit_price") || rows.some((r) => r.net_qty !== null));
+  const columns = used.length + 6 + (showMax ? 1 : 0) + (tpl.by_weight || showNet ? 1 : 0);
   const service = !!tpl.service;
   const canStock = me.store_id !== null && !service;
   // A service has no average cost from receipts: its cost stays editable.
@@ -335,7 +341,7 @@ export default function ArticleForm({
   };
 
   const variantsTable = (
-    <div className="table-wrap">
+    <div className="table-wrap variant-table">
       <table className="table">
         <thead>
           <tr>
@@ -345,7 +351,8 @@ export default function ArticleForm({
             <th className="num">{t(tpl.by_weight ? "cat_price_kg" : "sale_price")}</th>
             <th className="num">{t("cost_price")}</th>
             {showMax && <th className="num">{t("cat_variant_max")}</th>}
-            {tpl.by_weight ? <th>{t("cat_scale_code")}</th> : <th>{t("sh_net_content")}</th>}
+            {tpl.by_weight && <th>{t("cat_scale_code")}</th>}
+            {showNet && <th>{t("sh_net_content")}</th>}
             <th className="num">{t("stock")}</th>
             <th>{t("barcode")}</th>
             <th>{t("cat_active")}</th>
@@ -418,7 +425,7 @@ export default function ArticleForm({
                       />
                     </td>
                   )}
-                  {!tpl.by_weight && (
+                  {showNet && (
                     <td>
                       <NetContent row={r} disabled={!editable} uom={tpl.uom} onChange={(p) => setRow(r.uid, p)}
                         hint={[tpl.name, ...used.map((a) => a.values.find((v) => v.id === valueOf(r, a))?.name ?? "")].join(" ")} />
@@ -743,7 +750,7 @@ export default function ArticleForm({
                   onChange={(e) => setRow(first.uid, { scale_code: e.target.value.replace(/\D/g, "") })} />
               </label>
             )}
-            {simple && !tpl.by_weight && (
+            {simple && showNet && (
               <label>
                 {t("sh_net_content")}
                 <NetContent row={first} disabled={!editable} hint={tpl.name} uom={tpl.uom} onChange={(p) => setRow(first.uid, p)} />
@@ -842,9 +849,9 @@ export default function ArticleForm({
                   setRows((rs) => rs.map((r) => ({ ...r, ...(patches.find((p) => p.uid === r.uid)?.patch ?? {}) })))
                 }
                 onAdd={(combos) => {
-                  const price = rows.find((r) => r.sale_price > 0)?.sale_price ?? 0;
+                  const model = modelRow(rows);
                   const kept = rows.filter((r) => r.id !== null || r.value_ids.length > 0 || r.barcodes.length > 0);
-                  setRows([...kept, ...combos.map((c) => blankVariant(c, price))]);
+                  setRows([...kept, ...combos.map((c) => blankVariant(c, model))]);
                 }}
                 onRemove={(uid) => setRows(rows.filter((x) => x.uid !== uid))}
                 onSwap={() => setSwapped(!swapped)}

@@ -6,7 +6,7 @@ export const ALL_ON: Business = {
   kind: "general",
   features: {
     serials: true, sav: true, services: true, variants: true, seasons: true, reservations: true, expiry: true,
-    weighed: true, cutting: true, loyalty: true, credit: true,
+    weighed: true, unit_price: true, cutting: true, loyalty: true, credit: true,
   },
   defaults: {
     tva: 19, uom: "unit", label_format: "medium", receipt_footer: "", receipt_footer_ar: "", warranty_months: 0,

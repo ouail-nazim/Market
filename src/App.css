@@ -328,6 +328,7 @@ button.primary kbd { background: rgba(255, 255, 255, 0.16); color: inherit; bord
 }
 .results li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
 .results li:hover { background: color-mix(in srgb, var(--md-primary) 10%, transparent); }
+.results li.active { background: color-mix(in srgb, var(--md-primary) 16%, transparent); box-shadow: inset 0 0 0 2px var(--md-primary); }
 .qty { display: inline-flex; gap: 6px; align-items: center; }
 .qty button { min-height: 32px; width: 32px; padding: 0; }
 .qty input { width: 70px; text-align: center; padding: 4px; }

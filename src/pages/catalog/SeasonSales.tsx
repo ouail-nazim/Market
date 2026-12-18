@@ -2,7 +2,7 @@ import { catalogApi } from "../../api/catalog";
 import type { Filter } from "../../api/reports";
 import { money } from "../../i18n";
 import { BarList } from "../reports/charts";
-import { fmtPct, pct, qtyText, sumOf, useLoad } from "../reports/common";
+import { fmtPct, marginPct, qtyText, sumOf, useLoad } from "../reports/common";
 import { inLang, useCatT } from "./common";
 
 // "Ventes par saison": the product report's figures grouped by season, for the given filter (period, store…).
@@ -39,7 +39,7 @@ export default function SeasonSales({ filter }: { filter: Filter }) {
                   <td className="num">{money(r.net_ttc)}</td>
                   <td className="num">{fmtPct(r.share)}</td>
                   <td className={`num ${r.margin < 0 ? "neg" : ""}`}>{money(r.margin)}</td>
-                  <td className="num">{fmtPct(pct(r.margin, r.ht))}</td>
+                  <td className="num">{fmtPct(marginPct(r.margin, r.ht))}</td>
                 </tr>
               ))}
             </tbody>
@@ -50,7 +50,7 @@ export default function SeasonSales({ filter }: { filter: Filter }) {
                 <td className="num">{money(total.net)}</td>
                 <td className="num">{total.net ? fmtPct(100) : ""}</td>
                 <td className="num">{money(total.margin)}</td>
-                <td className="num">{fmtPct(pct(total.margin, total.ht))}</td>
+                <td className="num">{fmtPct(marginPct(total.margin, total.ht))}</td>
               </tr>
             </tfoot>
           </table>

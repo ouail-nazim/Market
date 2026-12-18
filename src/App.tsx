@@ -138,7 +138,7 @@ export default function App() {
         if (!info.config.role) return setPhase("station");
         // The post id of the desktop app is the one of config.json, whatever the screens keep.
         const kind = info.config.role === "server" ? "server" : info.config.kind ?? "till";
-        device.configure({ id: info.config.device_id, kind, name: info.hostname });
+        device.configure({ id: info.config.device_id, kind, name: kind === "server" ? translate(lang, "dev_server_name") : info.hostname });
       }
       api.branding().then(keepBranding, () => {});
       // Every post (desktop app, browser, phone) works once the admin accepted it (Admin › Postes).

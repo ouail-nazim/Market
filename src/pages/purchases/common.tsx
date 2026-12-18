@@ -49,12 +49,6 @@ export function priceChange(price: number, last: number | null | undefined) {
   return { up: pct > 0, text };
 }
 
-// Margin on the purchase price, in %.
-export function margin(sale: number, cost: number) {
-  if (cost <= 0) return null;
-  return ((sale - cost) / cost) * 100;
-}
-
 export function pct(n: number) {
   return `⁦${n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %⁩`;
 }

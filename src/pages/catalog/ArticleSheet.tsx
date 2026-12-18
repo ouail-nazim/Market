@@ -11,13 +11,12 @@ import { qty, useLabels } from "../stock/common";
 import Serials from "../stock/Serials";
 import { inLang, twoNames, useCatT } from "./common";
 import { GridView } from "./VariantGrid";
+import { marginRate, priceMargin } from "../../margin";
 
 type Tab = "overview" | "sales" | "purchases" | "prices" | "moves" | "serials";
 
 const pct = (v: number) => `${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 const day = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
-// Margin on the price without VAT.
-const marginPct = (ht: number, cost: number) => (ht > 0 ? ((ht - cost) / ht) * 100 : null);
 
 export default function ArticleSheet({ id, onEdit, onClose }: { id: number; onEdit: () => void; onClose: () => void }) {
   const { t, catErr, lang } = useCatT();
@@ -49,7 +48,7 @@ export default function ArticleSheet({ id, onEdit, onClose }: { id: number; onEd
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const m = byKey.get(key);
       const name = d.toLocaleDateString(lang === "ar" ? "ar-DZ" : "fr-FR", { month: "short" });
-      const mp = m ? marginPct(m.ht, m.cost) : null;
+      const mp = m ? marginRate(m.ht, m.cost) : null;
       return {
         key,
         label: name,
@@ -73,8 +72,7 @@ export default function ArticleSheet({ id, onEdit, onClose }: { id: number; onEd
   const perDay = s90 ? s90.qty / 90 : 0;
   const coverage = perDay > 0 && !blind ? Math.round(stock / perDay) : null;
   const lastBuy = data.purchases?.[0];
-  const priceHt = one ? Math.round((one.sale_price * 100) / (100 + tpl.tva_rate)) : 0;
-  const curMargin = one ? marginPct(priceHt, one.cost_price) : null;
+  const curMargin = one ? priceMargin(one.sale_price, tpl.tva_rate, one.cost_price) : null;
   const up = one ? unitPrice(one.sale_price, one.net_qty, one.net_uom) : null;
   const tabs: Tab[] = ["overview", ...(data.sales ? (["sales"] as Tab[]) : []), ...(data.purchases ? (["purchases"] as Tab[]) : []), "prices", ...(tpl.service ? [] : (["moves"] as Tab[])),
     ...(tpl.track_serials && allowed("stock.view") ? (["serials"] as Tab[]) : [])];
@@ -152,7 +150,7 @@ export default function ArticleSheet({ id, onEdit, onClose }: { id: number; onEd
               <Kpi
                 label={t("sh_margin_30")}
                 value={money(s30.ht - s30.cost)}
-                sub={marginPct(s30.ht, s30.cost) !== null ? pct(marginPct(s30.ht, s30.cost)!) : "—"}
+                sub={marginRate(s30.ht, s30.cost) !== null ? pct(marginRate(s30.ht, s30.cost)!) : "—"}
                 tone={s30.ht - s30.cost < 0 ? "danger" : undefined}
               />
             )}
@@ -273,7 +271,7 @@ export default function ArticleSheet({ id, onEdit, onClose }: { id: number; onEd
                 </thead>
                 <tbody>
                   {[...data.sales.months].reverse().map((m) => {
-                    const mp = marginPct(m.ht, m.cost);
+                    const mp = marginRate(m.ht, m.cost);
                     return (
                       <tr key={m.month}>
                         <td>{m.month.split("-").reverse().join("/")}</td>

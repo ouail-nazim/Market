@@ -270,7 +270,7 @@ function OrderView({
         <div className="toolbar">
           <ProductSearch
             onPick={(p) =>
-              merge([{ product_id: p.product_id, name: p.name, name_ar: p.name_ar, barcode: p.barcode, ref: null, pack_qty: 1, qty: 1, unit_price: p.cost_price, stock_qty: p.qty }], false) ||
+              merge([{ product_id: p.product_id, name: p.name, name_ar: p.name_ar, barcode: p.barcode, ref: null, pack_qty: 1, qty: 1, unit_price: p.cost_price, tva_rate: p.tva_rate, stock_qty: p.qty }], false) ||
               setLines((ls) => ls.map((l) => (l.product_id === p.product_id ? { ...l, qty: l.qty + 1, key: nextKey++ } : l)))
             }
           />

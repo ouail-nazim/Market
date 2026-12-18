@@ -1,4 +1,5 @@
 import { KeyboardEvent, RefObject, useEffect, useState } from "react";
+import { catalogApi } from "../../api/catalog";
 import { StockLevel, stockApi } from "../../api/stock";
 import { Key, Lang, useT } from "../../i18n";
 
@@ -37,7 +38,7 @@ export function StateBadge({ state }: { state: string }) {
 // A picked article; qty is undefined while a blind count hides it.
 export type Picked = Omit<StockLevel, "qty"> & { qty: number | undefined };
 
-// Typing searches the articles; Enter sends the text to onScan when given (barcode, carton barcode).
+// Typing searches the articles; Enter adds the chosen or first one, or sends a known code to onScan (barcode, carton barcode).
 export function ProductSearch({
   onPick,
   onScan,
@@ -57,6 +58,8 @@ export function ProductSearch({
   const { t, lang } = useT();
   const [text, setText] = useState("");
   const [found, setFound] = useState<StockLevel[]>([]);
+  // Result chosen with ↑↓; Enter adds it.
+  const [hit, setHit] = useState(-1);
 
   useEffect(() => {
     const q = text.trim();
@@ -68,6 +71,7 @@ export function ProductSearch({
       clearTimeout(timer);
     };
   }, [text]);
+  useEffect(() => setHit(-1), [found]);
 
   function pick(p: StockLevel) {
     setText("");
@@ -75,18 +79,29 @@ export function ProductSearch({
     onPick({ ...p, qty: p.qty ?? undefined });
   }
 
+  // Like the till: the chosen result, else a known code (barcode, pack, scale label) goes to onScan,
+  // else the text is a name and the first article found is added.
   async function onKey(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") setText("");
-    if (e.key !== "Enter" || !text.trim()) return;
-    e.preventDefault();
-    if (onScan) {
-      const code = text.trim();
-      setText("");
-      setFound([]);
-      await onScan(code);
-    } else if (found.length) {
-      pick(found[0]);
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && found.length) {
+      e.preventDefault();
+      setHit((h) => (e.key === "ArrowDown" ? (h + 1) % found.length : h <= 0 ? found.length - 1 : h - 1));
     }
+    const code = text.trim();
+    if (e.key !== "Enter" || !code) return;
+    e.preventDefault();
+    if (found[hit]) return pick(found[hit]);
+    const shown = found;
+    setText("");
+    setFound([]);
+    if (onScan) {
+      const known = await catalogApi.scan(code).then(Boolean, () => shown.length === 0);
+      if (known) return onScan(code);
+    }
+    const list = shown.length ? shown : await stockApi.levels(code).catch((): StockLevel[] => []);
+    if (list.length) return pick(list[0]);
+    if (onScan) return onScan(code);
+    setText((typed) => typed || code);
   }
 
   return (
@@ -101,8 +116,8 @@ export function ProductSearch({
       />
       {found.length > 0 && (
         <ul className="results">
-          {found.map((p) => (
-            <li key={p.product_id} onClick={() => pick(p)}>
+          {found.map((p, i) => (
+            <li key={p.product_id} className={i === hit ? "active" : ""} onClick={() => pick(p)}>
               <span>{label(lang, p)}</span>
               <span className="muted">{p.barcode}</span>
               <span className="muted">{hideQty ? "" : qty(p.qty)}</span>

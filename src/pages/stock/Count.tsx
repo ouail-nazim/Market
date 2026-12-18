@@ -94,10 +94,16 @@ export default function Count() {
   async function onCode(text: string) {
     const c = text.trim();
     if (!c || !invId) return;
+    const shown = found;
     setCode("");
     setFound([]);
     try {
-      const p = await stockApi.countLookup(invId, c);
+      // A name typed then Enter: not a code, the first article of the list is counted, like the till.
+      const p = await stockApi.countLookup(invId, c).catch((x) => {
+        if (x === "unknown_code" && shown.length) return null;
+        throw x;
+      });
+      if (!p) return onFind(shown[0]);
       if (p.serial) {
         await stockApi.inventoryScan(invId, p.serial, deviceName(), zone || null);
         setToast({ text: t("ser_counted", { x: p.serial }), undo: true });

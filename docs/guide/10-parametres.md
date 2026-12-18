@@ -198,6 +198,7 @@ défaut).
 | Réservations avec acompte | menu « Réservations » |
 | Dates d'expiration et démarque | case « Suivi des lots et des DLC », onglets Stock › « Lots et DLC » et « Démarques DLC » |
 | Articles pesés et étiquettes balance | case « Vendu au poids (balance) », onglet Articles › Balance |
+| Contenu net et prix au kg / au litre | champ « Contenu net » de l'article et de ses variantes (prix au kg ou au litre sur l'étiquette) |
 | Découpe et transformation | onglet Stock › « Découpe / transformation » |
 | Fidélité (points) | paiement par points ; éteinte, les tickets ne donnent plus de points |
 | Crédit client (carnet) | paiement « Crédit » et bouton « Versement client » à la caisse, onglet Clients › « Carnet de crédit » |
@@ -210,13 +211,13 @@ information). Les droits restent ceux des rôles : une fonction allumée ne s'af
 | Activité | Fonctions allumées (en plus de fidélité et crédit) | Catégories de départ | Autres réglages |
 |---|---|---|---|
 | Sacs & maroquinerie | variantes (couleur), saisons, réservations, services | Sacs à main, Pochettes, Sacs à dos, Portefeuilles, Valises, Accessoires | attribut Couleur ; étiquette moyenne ; échange sous 7 jours sur le ticket |
-| Cosmétiques | variantes (teinte), réservations, dates d'expiration | Soins visage, Maquillage, Cheveux, Corps, Parfums, Accessoires beauté | nouvel article suivi par lots ; démarque 30 jours avant l'expiration ; petite étiquette |
+| Cosmétiques | variantes (teinte), réservations, dates d'expiration, contenu net | Soins visage, Maquillage, Cheveux, Corps, Parfums, Accessoires beauté | nouvel article suivi par lots ; démarque 30 jours avant l'expiration ; petite étiquette |
 | Téléphonie & accessoires | IMEI, SAV, services, variantes (couleur, stockage), réservations | Smartphones, Téléphones basiques, Tablettes, Accessoires, Pièces détachées, Services | IMEI coché d'office sur Smartphones, Téléphones basiques, Tablettes ; garantie 12 mois |
-| Supérette / alimentation | variantes, dates d'expiration, articles pesés | Épicerie, Boissons, Produits laitiers, Boulangerie, Fruits et légumes, Hygiène et entretien, Confiserie | étiquette moyenne |
-| Parfumerie | variantes (contenance), services, réservations, dates d'expiration | Parfums femme, Parfums homme, Parfums orientaux, Coffrets, Soins, Accessoires | petite étiquette |
+| Supérette / alimentation | variantes, dates d'expiration, articles pesés, contenu net | Épicerie, Boissons, Produits laitiers, Boulangerie, Fruits et légumes, Hygiène et entretien, Confiserie | étiquette moyenne |
+| Parfumerie | variantes (contenance), services, réservations, dates d'expiration, contenu net | Parfums femme, Parfums homme, Parfums orientaux, Coffrets, Soins, Accessoires | petite étiquette |
 | Vêtements | variantes (taille × couleur), saisons, services, réservations | Femme, Homme, Enfant, Robes et abayas, Chaussures, Accessoires | attributs Taille et Couleur ; petite étiquette |
-| Boucherie | variantes, réservations, dates d'expiration, articles pesés, découpe | Agneau, Bœuf, Volaille, Viande hachée, Abats, Merguez et préparations | unité kg ; TVA 9 % (à vérifier avec le comptable) ; grande étiquette |
-| Autre (général) | toutes | aucune | — |
+| Boucherie | variantes, réservations, dates d'expiration, articles pesés, contenu net, découpe | Agneau, Bœuf, Volaille, Viande hachée, Abats, Merguez et préparations | unité kg ; TVA 9 % (à vérifier avec le comptable) ; grande étiquette |
+| Général (toutes les fonctions) | toutes | aucune | — |
 
 Les catégories, marques (en français et en arabe) et attributs de départ ne sont ajoutés que si le catalogue
 **n'a encore aucune catégorie**.

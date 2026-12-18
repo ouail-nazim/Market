@@ -221,7 +221,7 @@ pub fn stock_levels_in(conn: &Connection, store_id: i64, query: &str, filter: &s
                 CAST(ROUND(MAX(COALESCE(s.qty, 0), 0) * p.cost_price) AS INTEGER) AS value,
                 COALESCE(r.min_qty, 0) AS min_qty, COALESCE(r.max_qty, 0) AS max_qty,
                 COALESCE(t.track_lots, 0) AS track_lots, COALESCE(t.track_serials, 0) AS track_serials,
-                COALESCE(t.uom, 'unit') AS uom, p.sale_price,
+                COALESCE(t.uom, 'unit') AS uom, p.sale_price, p.tva_rate,
                 EXISTS (SELECT 1 FROM stock_quant q2 JOIN location l2 ON l2.id = q2.location_id JOIN lot ON lot.id = q2.lot_id
                         WHERE q2.product_id = p.id AND l2.store_id = ?1 AND l2.kind = 'internal' AND q2.qty > 0
                           AND lot.expiry IS NOT NULL AND lot.expiry <= date(?4, '+7 days')) AS expiring

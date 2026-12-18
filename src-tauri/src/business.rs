@@ -28,23 +28,33 @@ SELECT 'business_type', CASE name
 FROM company WHERE id = 1;
 "#;
 
+// The net content switch came after the types: a bag, clothes or phone shop whose articles have no net content
+// gets it off, like a new one.
+pub const MIGRATION_2: &str = r#"
+INSERT OR IGNORE INTO setting (key, value)
+SELECT 'feature_unit_price', '0' FROM setting
+WHERE key = 'business_type' AND value IN ('sacs', 'vetements', 'phone')
+  AND NOT EXISTS (SELECT 1 FROM product WHERE net_qty IS NOT NULL);
+"#;
+
 pub const TYPES: [&str; 8] = ["sacs", "cosmetiques", "phone", "superette", "parfumerie", "vetements", "boucherie", "general"];
 
-pub const FEATURES: [&str; 11] =
-    ["serials", "sav", "services", "variants", "seasons", "reservations", "expiry", "weighed", "cutting", "loyalty", "credit"];
+pub const FEATURES: [&str; 12] = ["serials", "sav", "services", "variants", "seasons", "reservations", "expiry", "weighed",
+    "unit_price", "cutting", "loyalty", "credit"];
 
 // Same order as FEATURES.
-fn preset_features(kind: &str) -> [bool; 11] {
-    //                   serials sav    services variants seasons resa   expiry weighed cutting loyalty credit
+fn preset_features(kind: &str) -> [bool; 12] {
+    // unit_price: the net content of an article ("500 g", "1,5 L") and its price per kg or litre on the label.
+    //                   serials sav    services variants seasons resa   expiry weighed unit_p cutting loyalty credit
     match kind {
-        "sacs" =>        [false, false, true,    true,    true,   true,  false, false,  false,  true,   true],
-        "cosmetiques" => [false, false, false,   true,    false,  true,  true,  false,  false,  true,   true],
-        "phone" =>       [true,  true,  true,    true,    false,  true,  false, false,  false,  true,   true],
-        "superette" =>   [false, false, false,   true,    false,  false, true,  true,   false,  true,   true],
-        "parfumerie" =>  [false, false, true,    true,    false,  true,  true,  false,  false,  true,   true],
-        "vetements" =>   [false, false, true,    true,    true,   true,  false, false,  false,  true,   true],
-        "boucherie" =>   [false, false, false,   true,    false,  true,  true,  true,   true,   true,   true],
-        _ =>             [true; 11],
+        "sacs" =>        [false,  false, true,    true,    true,   true,  false, false,  false, false,  true,   true],
+        "cosmetiques" => [false,  false, false,   true,    false,  true,  true,  false,  true,  false,  true,   true],
+        "phone" =>       [true,   true,  true,    true,    false,  true,  false, false,  false, false,  true,   true],
+        "superette" =>   [false,  false, false,   true,    false,  false, true,  true,   true,  false,  true,   true],
+        "parfumerie" =>  [false,  false, true,    true,    false,  true,  true,  false,  true,  false,  true,   true],
+        "vetements" =>   [false,  false, true,    true,    true,   true,  false, false,  false, false,  true,   true],
+        "boucherie" =>   [false,  false, false,   true,    false,  true,  true,  true,   true,  true,   true,   true],
+        _ =>             [true; 12],
     }
 }
 
@@ -226,6 +236,7 @@ pub fn in_use(conn: &Connection) -> Result<BTreeMap<String, bool>> {
         ("reservations", "SELECT EXISTS (SELECT 1 FROM reservation)"),
         ("expiry", "SELECT EXISTS (SELECT 1 FROM product_template WHERE track_lots = 1)"),
         ("weighed", "SELECT EXISTS (SELECT 1 FROM product_template WHERE by_weight = 1)"),
+        ("unit_price", "SELECT EXISTS (SELECT 1 FROM product WHERE net_qty IS NOT NULL)"),
         ("cutting", "SELECT EXISTS (SELECT 1 FROM transform) OR EXISTS (SELECT 1 FROM transform_template)"),
         ("loyalty", "SELECT EXISTS (SELECT 1 FROM loyalty_entry)"),
         ("credit", "SELECT EXISTS (SELECT 1 FROM customer_entry)"),
@@ -495,6 +506,7 @@ mod tests {
         let b = business(&conn).unwrap();
         assert!(b.features["variants"] && b.features["reservations"] && b.features["seasons"]);
         assert!(!b.features["serials"] && !b.features["weighed"] && !b.features["cutting"] && !b.features["sav"]);
+        assert!(!b.features["unit_price"], "no net content on a bag");
         assert_eq!(names(&conn, "SELECT name FROM category ORDER BY id")[..3], ["Sacs à main", "Pochettes", "Sacs à dos"]);
         assert_eq!(names(&conn, "SELECT name FROM attribute"), ["Couleur"]);
 
@@ -502,6 +514,7 @@ mod tests {
         first_run(&conn, &admin, "cosmetiques", false, &token).unwrap();
         let b = business(&conn).unwrap();
         assert!(b.features["expiry"] && b.defaults.track_lots && !b.features["serials"] && !b.features["weighed"]);
+        assert!(b.features["unit_price"]);
         let days: String = conn.query_row("SELECT value FROM setting WHERE key = 'markdown_days'", [], |r| r.get(0)).unwrap();
         assert_eq!(days, "30");
         assert_eq!(names(&conn, "SELECT name_ar FROM category WHERE name = 'Maquillage'"), ["مكياج"]);
@@ -641,5 +654,26 @@ mod demo_tests {
             assert_eq!((company.as_str(), store.as_str()), ("Ma boutique", "Centre"), "{kind}");
         }
         assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    // A bag shop made before the switch: net content hidden, unless one of its articles already has one.
+    #[test]
+    fn older_shops_get_the_net_content_switch() {
+        let run = |kind: &str, with_net: bool| {
+            let conn = Connection::open_in_memory().unwrap();
+            crate::db::migrate(&conn).unwrap();
+            conn.execute("DELETE FROM setting WHERE key = 'feature_unit_price'", []).unwrap();
+            conn.execute("INSERT OR REPLACE INTO setting (key, value) VALUES ('business_type', ?1)", [kind]).unwrap();
+            if with_net {
+                conn.execute_batch("INSERT INTO product_template (name) VALUES ('Sac');
+                                    INSERT INTO product (template_id, name, sale_price, net_qty, net_uom) VALUES (1, 'Sac', 100, 1, 'kg');").unwrap();
+            }
+            conn.execute_batch(MIGRATION_2).unwrap();
+            business(&conn).unwrap().features["unit_price"]
+        };
+        assert!(!run("sacs", false));
+        assert!(run("sacs", true));
+        assert!(run("superette", false));
+        assert!(run("general", false));
     }
 }

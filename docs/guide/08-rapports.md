@@ -58,7 +58,7 @@ Ces mots reviennent dans tous les rapports. Tous les montants sont en dinars, au
 | « Total encaissé » | Ventes nettes TTC + droit de timbre : ce que les clients ont réellement payé. |
 | « Coût d'achat des marchandises vendues » | Quantité vendue × prix d'achat moyen de l'article au moment de la vente (gardé sur le ticket). Les articles rendus le diminuent. |
 | « Marge brute » | Ventes nettes HT − coût d'achat. |
-| « Taux de marge » | Marge brute ÷ ventes nettes HT, en %. |
+| « Taux de marge » | Marge brute ÷ coût d'achat des articles vendus (hors TVA), en %, comme la marge de la fiche article. |
 
 ---
 
@@ -205,7 +205,7 @@ Toutes les caisses d'une journée sur une seule page. Choisissez le jour (pas ap
 | « Ventes nettes HT » | Comme ci-dessus. |
 | « Coût d'achat des marchandises vendues » | Quantité × prix d'achat moyen au moment de la vente, retours déduits. |
 | « Marge brute » | Ventes nettes HT − coût d'achat. |
-| « Taux de marge » | Marge brute ÷ ventes nettes HT. |
+| « Taux de marge » | Marge brute ÷ coût d'achat des articles vendus (hors TVA). |
 
 ### Bloc « Charges »
 
@@ -303,7 +303,7 @@ Période par défaut : « Ce mois-ci ». Filtres : période, magasin, caisse, ca
 | « Ventes HT » | Ventes nettes − TVA de l'article. |
 | « Coût d'achat » | Quantité × prix d'achat moyen au moment de la vente. |
 | « Marge » | Ventes HT − coût d'achat (rouge si négative). |
-| « Taux de marge » | Marge ÷ ventes HT. Badge rouge si négatif, orange sous 10 %, vert à partir de 10 %. |
+| « Taux de marge » | Marge ÷ coût d'achat (hors TVA), comme la fiche article. Badge rouge si négatif, orange sous 10 %, vert à partir de 10 %. |
 
 Chaque en-tête de colonne trie le tableau (un deuxième clic inverse l'ordre). La ligne « Total » additionne les lignes affichées. Le HT est arrondi ligne par ligne : le total des marges peut différer de quelques centimes de l'état des recettes.
 

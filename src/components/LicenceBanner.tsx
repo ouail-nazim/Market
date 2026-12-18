@@ -15,7 +15,7 @@ function message(t: ReturnType<typeof useT>["t"], l: LicenceSummary): { text: st
     case "reminder":
     case "urgent":
       return {
-        text: l.days_left === 0 ? t("lic_expires_today", { date }) : t("lic_expires_in", { n: l.days_left, date }),
+        text: l.days_left <= 1 ? t("lic_expires_today", { date }) : t("lic_expires_in", { n: l.days_left, date }),
         tone: l.state === "urgent" ? "red" : "warn",
         contact: true,
       };

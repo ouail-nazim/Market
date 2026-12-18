@@ -2,7 +2,7 @@ import { Dashboard as Data, reportsApi } from "../../api/reports";
 import { money, useT } from "../../i18n";
 import { BarList, ColumnChart } from "./charts";
 import {
-  compact, Delta, fmtDay, fmtPct, Kpi, METHOD_ORDER, methodKey, PeriodPicker, pct, qtyText, ScopePicker, today, useFilter, useLoad, weekday,
+  compact, Delta, fmtDay, fmtPct, Kpi, METHOD_ORDER, methodKey, PeriodPicker, marginPct, qtyText, ScopePicker, today, useFilter, useLoad, weekday,
 } from "./common";
 
 export default function Dashboard() {
@@ -54,7 +54,7 @@ function Body({ data, prevLabel, one, lang }: { data: Data; prevLabel: string; o
         <Kpi label={t("rep_avg_basket")} value={money(basket(c))}>
           <Delta cur={basket(c)} prev={basket(p)} label={prevLabel} />
         </Kpi>
-        <Kpi label={t("rep_gross_margin")} value={money(c.margin)} sub={`${t("rep_margin_rate")} ${fmtPct(pct(c.margin, c.ht))}`}>
+        <Kpi label={t("rep_gross_margin")} value={money(c.margin)} sub={`${t("rep_margin_rate")} ${fmtPct(marginPct(c.margin, c.ht))}`}>
           <Delta cur={c.margin} prev={p.margin} label={prevLabel} />
         </Kpi>
         <Kpi label={t("rep_refunds")} value={money(c.refunds)} sub={t("rep_refunds_n", { n: c.refunds_count })} tone={c.refunds ? "warn" : undefined}>
@@ -102,7 +102,7 @@ function Body({ data, prevLabel, one, lang }: { data: Data; prevLabel: string; o
               key: String(r.category_id ?? 0),
               label: (lang === "ar" && r.category_ar) || r.category || t("rep_no_category"),
               value: r.net_ttc,
-              note: `${t("rep_margin")} ${money(r.margin)} (${fmtPct(pct(r.margin, r.ht))})`,
+              note: `${t("rep_margin")} ${money(r.margin)} (${fmtPct(marginPct(r.margin, r.ht))})`,
             }))}
             format={money} empty={t("rep_no_sales")} total={c.net_ttc}
           />
@@ -114,7 +114,7 @@ function Body({ data, prevLabel, one, lang }: { data: Data; prevLabel: string; o
               key: String(r.product_id),
               label: <>{(lang === "ar" && r.name_ar) || r.name} <small className="muted">× {qtyText(r.qty)}</small></>,
               value: r.net_ttc,
-              note: `${t("rep_margin")} ${money(r.margin)} (${fmtPct(pct(r.margin, r.ht))})`,
+              note: `${t("rep_margin")} ${money(r.margin)} (${fmtPct(marginPct(r.margin, r.ht))})`,
             }))}
             format={money} empty={t("rep_no_sales")} total={c.net_ttc}
           />

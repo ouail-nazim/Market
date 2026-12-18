@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Company, Filter, Filters, Scope } from "../../api/reports";
 import { Method } from "../../api/till";
 import { Key, money, useT } from "../../i18n";
+import { marginRate } from "../../margin";
 
 // ---------- dates ----------
 
@@ -43,6 +44,8 @@ export function weekday(day: string, lang: string) {
 // ---------- numbers ----------
 
 export const pct = (part: number, whole: number) => (whole ? (part / whole) * 100 : null);
+// Margin rate on the purchase price, like the article form: margin / (sales HT − margin).
+export const marginPct = (margin: number, ht: number) => marginRate(ht, ht - margin);
 export const fmtPct = (v: number | null, digits = 1) =>
   v == null ? "—" : `⁦${v.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits })} %⁩`;
 export const qtyText = (q: number) =>

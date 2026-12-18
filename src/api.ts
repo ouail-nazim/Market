@@ -277,7 +277,7 @@ export const api = {
     login: string;
     password: string;
     pin: string;
-  }, demo = false) => call<{ token: string; demo_error?: string }>("setup", { setup, demo }),
+  }, demo = false, serverName?: string) => call<{ token: string; demo_error?: string }>("setup", { setup, demo, server_name: serverName }),
   loginUsers: () => call<LoginUser[]>("login_users"),
   branding: () => call<Branding>("shop_branding"),
   saveBranding: (branding: Branding) => call<Branding>("save_shop_branding", { branding }),

@@ -1076,10 +1076,13 @@ struct Shop<'a> {
     // Cutting templates, by kind of carcass (1 lamb, 2 beef).
     cut_tpl: [i64; 3],
     markdowns: i64,
+    last_count: Option<NaiveDate>,
+    // Articles planned to come back for an exchange.
+    backs: u32,
 }
 
-pub(crate) fn fill_days(conn: &Connection, admin: Ctx, p: Profile, today: NaiveDate, start: NaiveDate, seed: u64) -> Result<Summary> {
-    let real_now = chrono::Local::now().naive_local();
+pub(crate) fn fill_days(conn: &Connection, admin: Ctx, p: Profile, now: NaiveDateTime, start: NaiveDate, seed: u64) -> Result<Summary> {
+    let today = now.date();
     let mut s = Shop::setup(conn, admin, p, today, start, seed)?;
     let opening = start - Duration::days(1);
     for sup in 0..s.sp.sups.len() {
@@ -1093,7 +1096,7 @@ pub(crate) fn fill_days(conn: &Connection, admin: Ctx, p: Profile, today: NaiveD
         s.run_day(day, None)?;
         day += Duration::days(1);
     }
-    s.run_day(today, Some(real_now))?;
+    s.run_day(today, Some(now))?;
     db::set_clock(None);
     let mut out = summary(conn, start, today, s.accounts.clone(), s.scale_labels())?;
     out.notes = s.notes()?;
@@ -1134,7 +1137,7 @@ impl<'a> Shop<'a> {
             tpl: vec![0; n], cats: BTreeMap::new(), brands: BTreeMap::new(), values: BTreeMap::new(), suppliers: vec![], customers: vec![],
             cum: vec![], cum_items: vec![], uid: 0, bl: 0, barcode: 0, accounts: vec![], recent: vec![], back: vec![], company_sales: vec![],
             big_gap_day: start + Duration::days(days * 3 / 5), credit_note_done: false, exchanges: 0, sheep_receipts: vec![],
-            held: BTreeMap::new(), resas: vec![], resa_count: 0, cut_tpl: [0; 3], markdowns: 0,
+            held: BTreeMap::new(), resas: vec![], resa_count: 0, cut_tpl: [0; 3], markdowns: 0, last_count: None, backs: 0,
         };
         s.company(admin)?;
         s.suppliers()?;
@@ -1257,9 +1260,10 @@ impl<'a> Shop<'a> {
                 self.values.insert(format!("{attr}:{v}"), id);
             }
         }
+        // A collection no longer reordered is still on the shelves for two months (sold off in the sales).
         for k in 0..self.sp.arts.len() {
             let x = &self.sp.arts[k];
-            if x.from.is_none_or(|f| f < self.start) && x.until.is_none_or(|u| u >= self.start) {
+            if x.from.is_none_or(|f| f < self.start) && x.until.is_none_or(|u| u + Duration::days(60) >= self.start) {
                 self.create(k)?;
             }
         }
@@ -1432,8 +1436,13 @@ impl<'a> Shop<'a> {
                 || (!opening && x.until.is_some_and(|u| day > u)) {
                 continue;
             }
+            // Clothes: the supplier is out of a size now and then, so some sizes stay short even after a big delivery.
+            let held = self.held.get(&it.pid).copied().unwrap_or(0.0);
+            if self.p == Profile::Vetements && !opening && only.is_none() && held <= 0.0 && !x.axes.is_empty() && self.rng.chance(0.25) {
+                continue;
+            }
             // Units held for customers are ordered on top (a size ordered for a customer).
-            let have = qty_in_store(conn, it.pid, self.store)? - self.held.get(&it.pid).copied().unwrap_or(0.0);
+            let have = qty_in_store(conn, it.pid, self.store)? - held;
             let dem = it.demand * peak;
             let safety = match x.q {
                 // Bread is ordered for the day only: what is left at night is thrown away.
@@ -1472,9 +1481,10 @@ impl<'a> Shop<'a> {
                 };
                 (format!("L{}{:02}", day.format("%y%m%d"), sup), expiry.to_string())
             });
-            // Slow articles taken over on the first day: a few old units about to expire.
+            // Slow articles taken over on the first day: a few old units about to expire, some already past their date
+            // (taken off the shelves on the first morning).
             if opening && x.lots.is_some() && it.demand < 1.0 && i % 3 == 0 {
-                let expiry = self.start + Duration::days(2 + i as i64 % 4);
+                let expiry = self.start + Duration::days(if i % 2 == 0 { -1 } else { 2 + i as i64 % 4 });
                 lines.push((i, 3.0, it.cost, Some((format!("R{}", self.start.format("%y%m")), expiry.to_string()))));
             }
             lines.push((i, qty, it.cost, lot));
@@ -1906,11 +1916,19 @@ impl<'a> Shop<'a> {
             Profile::Sacs => 0.02,
             _ => 0.0,
         };
-        if rate > 0.0 && self.rng.chance(rate) {
-            if let Some(i) = self.items.iter().position(|it| it.pid == pids[0] && !self.sp.arts[it.art].axes.is_empty()) {
-                let line: i64 = self.conn.query_row("SELECT id FROM sale_line WHERE sale_id = ?1 AND product_id = ?2", params![sale, pids[0]], |x| x.get(0))?;
-                let when = day + Duration::days(self.rng.range(1, 6));
-                self.back.push((when, sale, line, i, cust));
+        // At least one every five days, whatever the luck of the draw.
+        let behind = (self.backs as i64) * 5 < (day - self.start).num_days();
+        if rate > 0.0 && self.rng.chance(if behind { rate * 4.0 } else { rate }) {
+            // The first article of the ticket that comes in sizes or colours; back before today, the last day of the demo.
+            let found = pids.iter().find_map(|pid| self.items.iter().position(|it| it.pid == *pid && !self.sp.arts[it.art].axes.is_empty()));
+            if let Some(i) = found {
+                let line: i64 = self.conn.query_row("SELECT id FROM sale_line WHERE sale_id = ?1 AND product_id = ?2 LIMIT 1",
+                                                    params![sale, self.items[i].pid], |x| x.get(0))?;
+                let when = (day + Duration::days(self.rng.range(1, 6))).min(self.today - Duration::days(1));
+                if when > day {
+                    self.backs += 1;
+                    self.back.push((when, sale, line, i, cust));
+                }
             }
         }
         Ok(())
@@ -1967,6 +1985,28 @@ impl<'a> Shop<'a> {
         Ok(())
     }
 
+    // An article of another model of the same category, in stock.
+    fn other_model(&mut self, i: usize) -> Result<Option<usize>> {
+        let cat = self.sp.arts[self.items[i].art].cat;
+        let art = self.items[i].art;
+        let cands: Vec<usize> = (0..self.items.len())
+            .filter(|j| {
+                let x = &self.sp.arts[self.items[*j].art];
+                x.cat == cat && self.items[*j].art != art && !x.special && self.tpl[self.items[*j].art] > 0
+            })
+            .collect();
+        for _ in 0..6 {
+            if cands.is_empty() {
+                break;
+            }
+            let j = cands[self.rng.below(cands.len())];
+            if self.free(j)? >= 1.0 {
+                return Ok(Some(j));
+            }
+        }
+        Ok(None)
+    }
+
     // The customer brings the article back for another size or colour (or another model): one exchange at the till,
     // the customer pays the difference or gets it back. Now and then the old way: refunded, then a new ticket.
     fn exchange(&mut self, r: usize, b: (NaiveDate, i64, i64, usize, Option<usize>)) -> Result<()> {
@@ -1976,34 +2016,14 @@ impl<'a> Shop<'a> {
         if done {
             return Ok(());
         }
-        // Another model of the same category, now and then (it may cost more or less).
-        let other = if self.rng.chance(0.2) {
-            let cat = self.sp.arts[self.items[i].art].cat;
-            let art = self.items[i].art;
-            let cands: Vec<usize> = (0..self.items.len())
-                .filter(|j| {
-                    let x = &self.sp.arts[self.items[*j].art];
-                    x.cat == cat && self.items[*j].art != art && !x.special && self.tpl[self.items[*j].art] > 0
-                })
-                .collect();
-            let mut found = None;
-            for _ in 0..6 {
-                if cands.is_empty() {
-                    break;
-                }
-                let j = cands[self.rng.below(cands.len())];
-                if self.free(j)? >= 1.0 {
-                    found = Some(j);
-                    break;
-                }
-            }
-            found
-        } else {
-            None
-        };
+        // Another model of the same category now and then (it may cost more or less), or when no other size is left.
+        let other = if self.rng.chance(0.2) { self.other_model(i)? } else { None };
         let j = match other {
             Some(j) => Some(j),
-            None => self.sibling(i, 1.0)?,
+            None => match self.sibling(i, 1.0)? {
+                Some(j) => Some(j),
+                None => self.other_model(i)?,
+            },
         };
         if j.is_none() || self.rng.chance(0.2) {
             let args = self.refund_args(r, sale, json!([{ "line_id": line, "qty": 1 }]))?;
@@ -2146,7 +2166,8 @@ impl<'a> Shop<'a> {
         let limit = now.unwrap_or_else(|| at(day, hm(23, 59)));
         let dn = (day - self.start).num_days();
         monthly_expenses(self.conn, &self.users[0], day, self.today, self.sp.rent, self.sp.salaries)?;
-        if closed(self.p, day) {
+        // Today the shop is open whatever the day: the demo shows a till in use.
+        if closed(self.p, day) && now.is_none() {
             return Ok(());
         }
         let (open, close) = hours(&self.sp, self.p, day);
@@ -2316,8 +2337,9 @@ impl<'a> Shop<'a> {
         if day.weekday() == Weekday::Sun {
             self.supplier_payments(day)?;
         }
-        // Out-of-date lots leave the shelves: every morning for the fresh dairy, on Sunday for the cosmetics.
-        if self.sp.arts.iter().any(|x| x.lots.is_some()) && (day.weekday() == Weekday::Sun || self.p == Profile::Superette) {
+        // Out-of-date lots leave the shelves: every morning for the fresh dairy, on Sunday for the cosmetics (and on the
+        // first morning, in the stock taken over).
+        if self.sp.arts.iter().any(|x| x.lots.is_some()) && (day.weekday() == Weekday::Sun || day == self.start || self.p == Profile::Superette) {
             db::set_clock(Some(at(day, open - hm(0, 40))));
             call(conn, &self.users[4], "lots_remove_expired", Value::Null)?;
         }
@@ -2325,7 +2347,7 @@ impl<'a> Shop<'a> {
         // Testers: a bottle opened for the customers to smell or try.
         let testers = match self.p {
             Profile::Parfumerie => [1, 15].contains(&day.day()),
-            Profile::Cosmetiques => day.day() == 1,
+            Profile::Cosmetiques => day.day() == 1 || day == self.start,
             _ => false,
         };
         if testers {
@@ -2488,9 +2510,13 @@ impl<'a> Shop<'a> {
                 }
             }
         }
+        // A full count each quarter end, and one in the last month (first open day from 25 days before today) when
+        // no other count falls in it.
         let left = (self.today - day).num_days();
-        let quarter = [d26(3, 31), d26(6, 30), d26(9, 30)].contains(&day);
-        if quarter || left == 25 {
+        let quarters = [d26(3, 31), d26(6, 30), d26(9, 30)];
+        let quarter_ahead = quarters.iter().any(|q| *q > day && *q < self.today);
+        let counted = self.last_count.is_some_and(|d| (self.today - d).num_days() <= 30);
+        if quarters.contains(&day) || (left <= 25 && !quarter_ahead && !counted) {
             self.inventory(day, after + 600)?;
         }
         Ok(())
@@ -2499,6 +2525,7 @@ impl<'a> Shop<'a> {
     // Full blind count after closing: the storekeeper and the manager (from the office PC), validated by the manager.
     fn inventory(&mut self, day: NaiveDate, t: i64) -> Result<()> {
         let conn = self.conn;
+        self.last_count = Some(day);
         db::set_clock(Some(at(day, t)));
         let id = call(conn, &self.users[1], "inventory_create", json!({ "inventory": {
             "name": format!("Inventaire {}", day.format("%m/%Y")), "scope": "full", "blind": true } }))?;
@@ -3056,7 +3083,7 @@ fn yield_of(kind: u8) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::demo::build_from;
+    use crate::demo::{build_until, test_now};
 
     fn fresh_db() -> Connection {
         let conn = Connection::open_in_memory().unwrap();
@@ -3071,10 +3098,10 @@ mod tests {
     }
 
     // One month of a shop, with the checks every profile must pass.
-    fn month(p: Profile) -> (Connection, Summary) {
+    fn month(p: Profile) -> (Connection, Summary, NaiveDateTime) {
         let conn = fresh_db();
-        let from = db::local_now().date() - Duration::days(30);
-        let s = build_from(&conn, p, Some(from), 1, 42).unwrap();
+        let now = test_now();
+        let s = build_until(&conn, p, Some(now.date() - Duration::days(30)), 1, 42, now).unwrap();
         let q = |sql: &str| q(&conn, sql);
         assert!(s.sales > 100 && s.z_reports >= 25 && s.open_sessions == 1, "{s}");
         // Stock: every quant is the sum of its moves, the product total the sum of its quants, never below zero.
@@ -3116,12 +3143,12 @@ mod tests {
         assert!(q("SELECT COUNT(*) FROM zakat") + q("SELECT COUNT(*) FROM expense") > 0);
         assert!((db::local_now() - chrono::Local::now().naive_local()).num_seconds().abs() < 5);
         crate::demo::check_new_features(&conn);
-        (conn, s)
+        (conn, s, now)
     }
 
     #[test]
     fn superette_month_is_consistent() {
-        let (conn, s) = month(Profile::Superette);
+        let (conn, s, now) = month(Profile::Superette);
         assert!(s.sales > 3_000 && s.products >= 80, "{s}");
         assert!(q(&conn, "SELECT COUNT(DISTINCT sale_id) FROM sale_payment WHERE method = 'credit'") > 100);
         assert!(q(&conn, "SELECT COUNT(*) FROM stock_move m JOIN product p ON p.id = m.product_id WHERE m.reason = 'expired' AND p.name LIKE 'Pain%'") > 0);
@@ -3129,20 +3156,20 @@ mod tests {
         assert!(q(&conn, "SELECT COUNT(*) FROM stock_move WHERE reason = 'breakage'") > 0);
         // Deterministic.
         let again = fresh_db();
-        let s2 = build_from(&again, Profile::Superette, Some(db::local_now().date() - Duration::days(30)), 1, 42).unwrap();
+        let s2 = build_until(&again, Profile::Superette, Some(now.date() - Duration::days(30)), 1, 42, now).unwrap();
         assert_eq!((s.sales, s.sales_total, s.stock_moves), (s2.sales, s2.sales_total, s2.stock_moves));
     }
 
     #[test]
     fn parfumerie_month_is_consistent() {
-        let (conn, s) = month(Profile::Parfumerie);
+        let (conn, s, _) = month(Profile::Parfumerie);
         assert!(s.products >= 60, "{s}");
         assert!(q(&conn, "SELECT COUNT(*) FROM stock_move WHERE reason = 'tester'") > 0);
     }
 
     #[test]
     fn cosmetiques_month_is_consistent() {
-        let (conn, _) = month(Profile::Cosmetiques);
+        let (conn, _, now) = month(Profile::Cosmetiques);
         let q = |sql: &str| q(&conn, sql);
         // Articles kept by lot: all their stock is on lots, every lot has its expiry, no lot below zero.
         assert_eq!(q("SELECT COUNT(*) FROM stock_quant sq JOIN product p ON p.id = sq.product_id JOIN product_template t ON t.id = p.template_id
@@ -3152,7 +3179,7 @@ mod tests {
         // Out-of-date lots were written off and none older than a week is left on the shelves.
         assert!(q("SELECT COUNT(*) FROM stock_move WHERE reason = 'expired' AND lot_id <> 0") > 0);
         assert_eq!(q(&format!("SELECT COUNT(*) FROM (SELECT lot.id FROM lot JOIN stock_quant sq ON sq.lot_id = lot.id
-                               WHERE lot.expiry < '{}' GROUP BY lot.id HAVING SUM(sq.qty) > 0)", db::local_now().date() - Duration::days(8))), 0);
+                               WHERE lot.expiry < '{}' GROUP BY lot.id HAVING SUM(sq.qty) > 0)", now.date() - Duration::days(8))), 0);
         // Lots near their date marked down (by the manager), testers opened.
         assert!(q("SELECT COUNT(*) FROM audit_log WHERE action = 'stock.markdown_set'") > 0);
         assert!(q("SELECT COUNT(*) FROM stock_move WHERE reason = 'tester'") > 0);
@@ -3163,7 +3190,7 @@ mod tests {
 
     #[test]
     fn vetements_month_is_consistent() {
-        let (conn, s) = month(Profile::Vetements);
+        let (conn, s, _) = month(Profile::Vetements);
         assert!(s.products > 120 && s.refunds > 0, "{s}");
         // Many variants with little stock.
         assert!(q(&conn, "SELECT COUNT(*) FROM product WHERE stock_qty BETWEEN 0 AND 1") > 30);
@@ -3176,7 +3203,7 @@ mod tests {
 
     #[test]
     fn sacs_month_is_consistent() {
-        let (conn, s) = month(Profile::Sacs);
+        let (conn, s, _) = month(Profile::Sacs);
         assert!(s.products > 60, "{s}");
         assert!(q(&conn, "SELECT COUNT(*) FROM sale_line l JOIN product p ON p.id = l.product_id WHERE p.name LIKE 'Emballage cadeau%'") > 0);
         assert_eq!(q(&conn, "SELECT COUNT(*) FROM stock_move m JOIN product p ON p.id = m.product_id JOIN product_template t ON t.id = p.template_id
@@ -3187,7 +3214,7 @@ mod tests {
 
     #[test]
     fn boucherie_month_is_consistent() {
-        let (conn, s) = month(Profile::Boucherie);
+        let (conn, s, _) = month(Profile::Boucherie);
         let q = |sql: &str| q(&conn, sql);
         assert!(s.weighed >= 20 && !s.scale_labels.is_empty(), "{s}");
         // Weighed lines: grams, positive on sales; price labels give back their amount.

@@ -12,7 +12,7 @@ export interface Branding {
 }
 
 export const DEFAULT_COLOR = "#006d3b";
-export const DEFAULT_NAME = "Supermarché";
+export const DEFAULT_NAME = "Market";
 export const DEFAULT_BRANDING: Branding = { name: DEFAULT_NAME, language: "fr", color: DEFAULT_COLOR, logo: null };
 
 export const PRESETS: { id: string; color: string }[] = [

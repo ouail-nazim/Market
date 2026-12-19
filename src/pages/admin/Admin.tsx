@@ -6,6 +6,7 @@ import Activity from "../activity/Activity";
 import Audit from "./Audit";
 import Backup from "./Backup";
 import Company from "./Company";
+import Developer from "./Developer";
 import Devices from "./Devices";
 import Licence from "../licence/Licence";
 import Roles from "./Roles";
@@ -25,7 +26,7 @@ export function useRoleName() {
   };
 }
 
-const TABS: { id: string; label: Key; perm: string; view: () => ReactNode }[] = [
+const TABS: { id: string; label: Key; perm: string | null; view: () => ReactNode }[] = [
   { id: "users", label: "admin_users", perm: "admin.users", view: () => <Users /> },
   { id: "roles", label: "admin_roles", perm: "admin.roles", view: () => <Roles /> },
   { id: "stores", label: "admin_stores", perm: "admin.settings", view: () => <Stores /> },
@@ -37,12 +38,13 @@ const TABS: { id: string; label: Key; perm: string; view: () => ReactNode }[] = 
   { id: "licence", label: "lic_tab", perm: "admin.settings", view: () => <Licence /> },
   { id: "backup", label: "adm_backup_tab", perm: "admin.settings", view: () => <Backup /> },
   { id: "audit", label: "admin_audit", perm: "admin.audit", view: () => <Audit /> },
+  { id: "developer", label: "devinfo_tab", perm: null, view: () => <Developer /> },
 ];
 
 export default function Admin() {
   const { t } = useT();
   const { can } = useAuth();
-  const tabs = TABS.filter((tab) => can(tab.perm));
+  const tabs = TABS.filter((tab) => tab.perm === null || can(tab.perm));
   const [active, setActive] = useState<string | null>(null);
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
 

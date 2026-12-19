@@ -1160,9 +1160,41 @@ struct BackLine {
     tva_rate: i64,
     unit_cost: i64,
     lot_id: i64,
+    // Where the goods go back: (lot, qty).
+    lots: Vec<(i64, f64)>,
     serial: bool,
     codes: Vec<String>,
     defective: bool,
+}
+
+// A line sold from several lots keeps no lot: its goods go back to the lots the ticket took them from (the last taken
+// first), less what earlier refunds already gave back; never off-lot while a lot is still owed.
+fn lots_back(conn: &Connection, o: &Origin, product_id: i64, lot_id: i64, qty: f64, planned: &[BackLine]) -> Result<Vec<(i64, f64)>> {
+    if lot_id != 0 {
+        return Ok(vec![(lot_id, qty)]);
+    }
+    let mut stmt = conn.prepare_cached(
+        "SELECT m.lot_id, -SUM(m.qty) - COALESCE((SELECT SUM(r.qty) FROM stock_move r JOIN sale s ON s.id = r.sale_id
+                                                 WHERE s.origin_id = ?1 AND s.kind = 'refund' AND r.reason = 'refund'
+                                                   AND r.product_id = ?2 AND r.lot_id = m.lot_id), 0)
+         FROM stock_move m WHERE m.sale_id = ?1 AND m.product_id = ?2 AND m.reason = 'sale' AND m.lot_id <> 0
+         GROUP BY m.lot_id ORDER BY MAX(m.id) DESC",
+    )?;
+    let owed: Vec<(i64, f64)> = stmt.query_map(params![o.id, product_id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+    let mut left = qty;
+    let mut out = vec![];
+    for (lot, mut owed) in owed {
+        owed -= planned.iter().filter(|b| b.product_id == product_id).flat_map(|b| &b.lots).filter(|(l, _)| *l == lot).map(|(_, q)| q).sum::<f64>();
+        let take = owed.min(left);
+        if take > 1e-9 {
+            out.push((lot, take));
+            left -= take;
+        }
+    }
+    if left > 1e-9 {
+        out.push((0, left));
+    }
+    Ok(out)
 }
 
 // Goods given back from a ticket and how their value goes back: the points part as points, in proportion to
@@ -1216,8 +1248,9 @@ fn back_plan(conn: &Connection, o: &Origin, lines: &[&RefundLine], args: &Value)
         let paid = line_total - if o.subtotal != 0 { o.discount * line_total / o.subtotal } else { 0 };
         let amount = (paid as f64 * l.qty / qty).round() as i64;
         total += amount;
-        out.push(BackLine { line_id: l.line_id, product_id, name, qty: l.qty, unit_price, amount, tva_rate, unit_cost, lot_id, serial,
-                            codes, defective });
+        let lots = lots_back(conn, o, product_id, lot_id, l.qty, &out)?;
+        out.push(BackLine { line_id: l.line_id, product_id, name, qty: l.qty, unit_price, amount, tva_rate, unit_cost, lot_id, lots,
+                            serial, codes, defective });
     }
     let goods = o.subtotal - o.discount;
     let before: i64 = conn.query_row(
@@ -1274,13 +1307,15 @@ fn write_back(tx: &Connection, ctx: &Ctx, session: &Session, uid: &str, o: &Orig
         )?;
         let refund_line = tx.last_insert_rowid();
         if !crate::catalog::is_service(tx, l.product_id)? {
-            let mut m = crate::stock::Move::new(l.product_id, location, l.qty, "refund");
-            m.sale_id = Some(id);
-            m.user_id = Some(ctx.user_id);
-            m.unit_cost = Some(l.unit_cost);
-            m.lot_id = l.lot_id;
-            m.serials = true;
-            crate::stock::add_move(tx, &m)?;
+            for &(lot, qty) in &l.lots {
+                let mut m = crate::stock::Move::new(l.product_id, location, qty, "refund");
+                m.sale_id = Some(id);
+                m.user_id = Some(ctx.user_id);
+                m.unit_cost = Some(l.unit_cost);
+                m.lot_id = lot;
+                m.serials = true;
+                crate::stock::add_move(tx, &m)?;
+            }
         }
         if l.serial {
             crate::serial::refund(tx, &l.codes, refund_line, id, session.store_id, l.defective, Some(ctx.user_id))?;
@@ -2359,6 +2394,35 @@ mod tests {
         assert_eq!(tva[1]["total"], 42_000 - 4_200);
         assert_eq!(tva[1]["tva"], 6_035); // 37 800 x 19 / 119
         assert_eq!(z["discounts"], 5_500);
+    }
+
+    #[test]
+    fn refund_of_a_line_sold_from_two_lots_goes_back_to_its_lots() {
+        use crate::stock::{save_receipt, validate_receipt, ReceiptInput, ReceiptLineInput};
+        let t = fresh();
+        t.conn.execute("UPDATE product_template SET track_lots = 1 WHERE id = (SELECT template_id FROM product WHERE id = ?1)", [t.milk]).unwrap();
+        let lot_line = |qty: f64, code: &str, expiry: &str| ReceiptLineInput {
+            product_id: t.milk, qty, unit_cost: 50, lot_code: Some(code.into()), expiry: Some(expiry.into()), tva_rate: Some(0), ..Default::default()
+        };
+        let receipt = save_receipt(&t.conn, 1, None, &ReceiptInput {
+            supplier: Some("Sarl X".into()), lines: vec![lot_line(2.0, "DEC", "2026-12-20"), lot_line(5.0, "JAN", "2027-01-10")], ..Default::default()
+        })
+        .unwrap();
+        validate_receipt(&t.conn, 1, None, receipt).unwrap();
+        let on_lot = |code: &str| -> f64 {
+            t.conn.query_row("SELECT COALESCE(SUM(q.qty), 0) FROM stock_quant q LEFT JOIN lot ON lot.id = q.lot_id
+                              WHERE q.product_id = ?1 AND COALESCE(lot.code, '') = ?2", params![t.milk, code], |r| r.get(0)).unwrap()
+        };
+        let off_lot = on_lot("");
+        open(&t, &t.admin, 0);
+        let sale = sell(&t, &t.admin, "s1", vec![line(t.milk, 3.0)], vec![pay("card", 19_500, None)]).unwrap();
+        let line_id: i64 = t.conn.query_row("SELECT id FROM sale_line WHERE sale_id = ?1", [sale["id"].as_i64()], |r| r.get(0)).unwrap();
+        assert_eq!((on_lot("DEC"), on_lot("JAN")), (0.0, 4.0));
+        let input = |uid: &str, qty: f64| RefundIn { uid: uid.into(), origin_id: sale["id"].as_i64().unwrap(), lines: vec![RefundLine { line_id, qty }] };
+        refund(&t.conn, &t.admin, &input("r1", 1.0), &Value::Null).unwrap();
+        assert_eq!((on_lot("DEC"), on_lot("JAN"), on_lot("")), (0.0, 5.0, off_lot));
+        refund(&t.conn, &t.admin, &input("r2", 2.0), &Value::Null).unwrap();
+        assert_eq!((on_lot("DEC"), on_lot("JAN"), on_lot("")), (2.0, 5.0, off_lot));
     }
 
     #[test]

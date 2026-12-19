@@ -9,13 +9,43 @@ clé fabriquée par quelqu'un d'autre est refusée.
 Une clé ressemble à : `SMKT-0G0AB-1C2DE-…` (les tirets, les espaces et les majuscules ne comptent pas ;
 `O` vaut `0`, `I` et `L` valent `1`). Elle peut aussi être livrée dans un fichier `.lic` (clé USB).
 
+## Créer la licence d'un nouveau client, pas à pas
+
+1. Sur le PC du fournisseur (celui qui a la clé privée), ouvrir un terminal dans le dépôt :
+
+   ```bash
+   cd ~/Documents/GitHub/supermarche/src-tauri
+   ```
+
+2. Émettre la clé, avec les vrais noms du client et du magasin, la durée et le nombre de PC :
+
+   ```bash
+   cargo run -q --features tools --bin licence -- new --client "Marambags" --shop "Marambags" --days 365 --posts 1
+   ```
+
+   Si le terminal répond `command not found: cargo`, remplacer `cargo` par `~/.cargo/bin/cargo`, ou ajouter
+   une fois `source "$HOME/.cargo/env"` à la fin de `~/.zshrc` (ou `~/.bashrc`).
+
+3. La commande affiche le n° de la licence, ses dates, la clé `SMKT-…` et le fichier `.lic` créé dans
+   `~/.config/supermarche-vendor/issued/`. **Chaque lancement crée une nouvelle clé** : pour retrouver une clé
+   déjà émise, ouvrir son fichier `.lic` ou lire le registre `ledger.csv`, ne pas relancer `new`.
+
+4. Donner la clé au client : la clé `SMKT-…` par SMS ou e-mail, ou le fichier `.lic` sur une clé USB.
+
+5. Chez le client, sur le PC serveur : **Administration › Licence › Entrer une nouvelle clé**, coller la clé ou
+   importer le fichier `.lic`, valider. Le bandeau « Version d'essai » disparaît. Les autres PC suivent le serveur.
+
+6. Copier le dossier `~/.config/supermarche-vendor/` sur les clés USB de sauvegarde (le registre a changé).
+
+Voir toutes les clés émises et celles à renouveler : `cargo run -q --features tools --bin licence -- list`.
+
 ## Partie fournisseur
 
 L'outil `licence` n'est **jamais** livré aux magasins. Il se lance depuis le dépôt :
 
 ```
 cd src-tauri
-cargo run -q --bin licence -- <commande>
+cargo run -q --features tools --bin licence -- <commande>
 ```
 
 Le dossier du fournisseur est `~/.config/supermarche-vendor/` (Windows : `%APPDATA%\supermarche-vendor\`),
@@ -33,7 +63,7 @@ ou celui donné par `--dir <dossier>` ou la variable `SUPERMARCHE_VENDOR_DIR`. I
 **`licence init`** : crée la paire de clés, une seule fois.
 
 ```
-cargo run -q --bin licence -- init --write-public ..
+cargo run -q --features tools --bin licence -- init --write-public ..
 ```
 
 `--write-public <dépôt>` copie la clé publique dans `src-tauri/licence_public.key` : commitez ce fichier, puis
@@ -44,7 +74,7 @@ réémises. À éviter.
 **`licence new`** : émet une clé.
 
 ```
-cargo run -q --bin licence -- new --client "Jannah SARL" --shop "Jannah Market Oran" --days 365 --posts 4 --stores 1
+cargo run -q --features tools --bin licence -- new --client "Jannah SARL" --shop "Jannah Market Oran" --days 365 --posts 4 --stores 1
 ```
 
 | Option | Défaut | Sens |
@@ -73,7 +103,7 @@ lit sa clé au téléphone).
    actuelle, pour ne perdre aucun jour :
 
    ```
-   cargo run -q --bin licence -- new --client "Jannah SARL" --shop "Jannah Market Oran" --start 2027-12-15 --days 365 --posts 4
+   cargo run -q --features tools --bin licence -- new --client "Jannah SARL" --shop "Jannah Market Oran" --start 2027-12-15 --days 365 --posts 4
    ```
 
 3. Envoyer la clé (SMS, e-mail, ou fichier `.lic` sur clé USB). Le client peut la saisir **à l'avance** :

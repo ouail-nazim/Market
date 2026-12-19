@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 
 pub const MIGRATION: &str = "";
 
-pub const DEFAULT_NAME: &str = "Supermarché";
+pub const DEFAULT_NAME: &str = "Market";
 pub const DEFAULT_COLOR: &str = "#006d3b";
 const MAX_NAME: usize = 40;
 // A logo is resized on screen before upload; this bounds what a crafted request can store.

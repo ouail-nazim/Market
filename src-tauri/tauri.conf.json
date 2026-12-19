@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Supermarche",
+  "productName": "Market",
   "version": "1.0.0",
   "identifier": "com.supermarche.app",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Supermarché",
+        "title": "Market",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
@@ -40,9 +40,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "shortDescription": "Gestion de supermarché",
+    "shortDescription": "Gestion de magasin",
     "category": "Business",
-    "publisher": "Supermarche",
+    "publisher": "Market",
     "longDescription": "Logiciel de gestion de magasin hors ligne : caisse, stock, achats, clients, rapports. Un PC serveur garde la base, les caisses et le bureau s'y connectent sur le réseau local.",
     "windows": {
       "webviewInstallMode": {

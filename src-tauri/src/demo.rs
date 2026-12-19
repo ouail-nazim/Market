@@ -660,10 +660,15 @@ pub fn build(conn: &Connection, months: u32, seed: u64) -> Result<Summary> {
 
 /// Same, for a profile, from a given first day (the day the shop started with the software) up to now.
 pub fn build_from(conn: &Connection, profile: Profile, from: Option<NaiveDate>, months: u32, seed: u64) -> Result<Summary> {
+    build_until(conn, profile, from, months, seed, db::local_now())
+}
+
+/// Same, up to the given moment instead of now: the same moment and seed always give the same shop.
+pub fn build_until(conn: &Connection, profile: Profile, from: Option<NaiveDate>, months: u32, seed: u64, now: NaiveDateTime) -> Result<Summary> {
     if count(conn, "SELECT COUNT(*) FROM app_user")? > 0 {
         return user_err("demo_needs_empty_db");
     }
-    let today = db::local_now().date();
+    let today = now.date();
     let start = from.filter(|d| *d < today && (today - *d).num_days() <= 800).unwrap_or_else(|| start_day(today, months));
     let _clock = ClockGuard;
     db::set_clock(Some(at(start - Duration::days(1), hm(7, 0))));
@@ -677,7 +682,7 @@ pub fn build_from(conn: &Connection, profile: Profile, from: Option<NaiveDate>, 
         pin: ADMIN_PIN.into(),
     })?;
     let admin = auth::session(conn, out["token"].as_str().unwrap_or_default())?;
-    fill(conn, admin, profile, today, start, seed, true)
+    fill(conn, admin, profile, now, start, seed, true)
 }
 
 /// First run with the demo option: the company, the first store and the admin were just created by setup.
@@ -692,18 +697,18 @@ pub fn fill_profile_after_setup(conn: &Connection, token: &str, profile: Profile
     }
     // The session is read before the clock moves, so the admin stays signed in after the demo.
     let admin = auth::session(conn, token)?;
-    let today = db::local_now().date();
-    let start = start_day(today, months);
+    let now = db::local_now();
+    let start = start_day(now.date(), months);
     let _clock = ClockGuard;
     db::set_clock(Some(at(start - Duration::days(1), hm(7, 0))));
-    fill(conn, admin, profile, today, start, seed, false)
+    fill(conn, admin, profile, now, start, seed, false)
 }
 
 fn start_day(today: NaiveDate, months: u32) -> NaiveDate {
     today.checked_sub_months(Months::new(months.clamp(1, 24))).unwrap_or(today - Duration::days(30))
 }
 
-fn fill(conn: &Connection, admin: Ctx, profile: Profile, today: NaiveDate, start: NaiveDate, seed: u64, fresh: bool) -> Result<Summary> {
+fn fill(conn: &Connection, admin: Ctx, profile: Profile, now: NaiveDateTime, start: NaiveDate, seed: u64, fresh: bool) -> Result<Summary> {
     // Keep the cached statements: by default SQLite re-plans a statement each time a bound value changes (STAT4),
     // and the sale path runs more distinct statements than the default cache of 16 keeps.
     // A brand-new database filled in one go: no wait for the disk on each of the thousands of tickets.
@@ -713,19 +718,19 @@ fn fill(conn: &Connection, admin: Ctx, profile: Profile, today: NaiveDate, start
     conn.execute_batch("PRAGMA synchronous = OFF;")?;
     conn.set_prepared_statement_cache_capacity(256);
     let out = if profile == Profile::Phone {
-        crate::demo_phone::fill_days(conn, admin, today, start, seed)
+        crate::demo_phone::fill_days(conn, admin, now, start, seed)
     } else if crate::demo_shops::is_shop(profile) {
-        crate::demo_shops::fill_days(conn, admin, profile, today, start, seed)
+        crate::demo_shops::fill_days(conn, admin, profile, now, start, seed)
     } else {
-        fill_days(conn, admin, profile, today, start, seed, fresh)
+        fill_days(conn, admin, profile, now, start, seed, fresh)
     };
     conn.set_db_config(rusqlite::config::DbConfig::SQLITE_DBCONFIG_ENABLE_QPSG, qpsg)?;
     conn.execute_batch(&format!("PRAGMA synchronous = {sync};"))?;
     out
 }
 
-fn fill_days(conn: &Connection, admin: Ctx, profile: Profile, today: NaiveDate, start: NaiveDate, seed: u64, fresh: bool) -> Result<Summary> {
-    let real_now = chrono::Local::now().naive_local();
+fn fill_days(conn: &Connection, admin: Ctx, profile: Profile, now: NaiveDateTime, start: NaiveDate, seed: u64, fresh: bool) -> Result<Summary> {
+    let today = now.date();
     let mut d = Demo::setup(conn, admin, profile, today, start, seed, fresh)?;
     let mut day = start - Duration::days(1);
     d.deliveries(day, true)?;
@@ -735,7 +740,7 @@ fn fill_days(conn: &Connection, admin: Ctx, profile: Profile, today: NaiveDate, 
         d.run_day(day, None)?;
         day += Duration::days(1);
     }
-    d.run_day(today, Some(real_now))?;
+    d.run_day(today, Some(now))?;
     db::set_clock(None);
     let accounts = d.accounts.clone();
     let labels = d.scale_labels()?;
@@ -1877,6 +1882,20 @@ impl<'a> Demo<'a> {
                 self.receipt(4, self.nstores - 1, 1, day, &[line], &[])?;
             }
         }
+        // A short-dated lot of petit-suisse that does not sell in time: written off once its date is past.
+        if left == 18 {
+            if let Some(it) = self.items.iter().find(|i| i.name == "Petit-suisse Ramdy x6") {
+                let line = (it.pid, 40.0, it.cost * 70 / 100, Some(format!("L{}PS", day.format("%y%m%d"))), Some((day + Duration::days(2)).to_string()));
+                db::set_clock(Some(at(day, hm(7, 21))));
+                self.receipt(4, 0, 1, day, &[line], &[])?;
+            }
+        }
+        if left == 14 {
+            db::set_clock(Some(at(day, hm(7, 26))));
+            let old = std::mem::replace(&mut self.users[4].store_id, Some(self.stores[0]));
+            call(conn, &self.users[4], "lots_remove_expired", Value::Null)?;
+            self.users[4].store_id = old;
+        }
         // Short-dated dairy taken at a discount: a few lots close to their expiry date today.
         if left == 5 {
             let mut lines = vec![];
@@ -2348,6 +2367,16 @@ pub(crate) fn tender(due: i64) -> i64 {
     (due + step - 1) / step * step
 }
 
+// The moment the demo tests build up to: now, or DEMO_TEST_NOW ("2026-03-01 18:30") to try the generators on another day.
+#[cfg(test)]
+pub(crate) fn test_now() -> NaiveDateTime {
+    std::env::var("DEMO_TEST_NOW")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .map(|v| NaiveDateTime::parse_from_str(&v, "%Y-%m-%d %H:%M").expect("DEMO_TEST_NOW: YYYY-MM-DD HH:MM"))
+        .unwrap_or_else(db::local_now)
+}
+
 // Checks shared by the month tests of every profile, on what the new features write.
 #[cfg(test)]
 pub(crate) fn check_new_features(conn: &Connection) {
@@ -2391,7 +2420,8 @@ mod tests {
     #[test]
     fn one_month_is_consistent() {
         let conn = fresh_db();
-        let s = build(&conn, 1, 42).unwrap();
+        let now = test_now();
+        let s = build_until(&conn, Profile::Essalam, None, 1, 42, now).unwrap();
         assert!(s.sales > 3_000, "{s}");
         assert!(s.refunds > 0 && s.z_reports > 60 && s.open_sessions == 1);
         let q = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
@@ -2464,7 +2494,7 @@ mod tests {
         assert!((db::local_now() - chrono::Local::now().naive_local()).num_seconds().abs() < 5);
         // Deterministic.
         let again = fresh_db();
-        let s2 = build(&again, 1, 42).unwrap();
+        let s2 = build_until(&again, Profile::Essalam, None, 1, 42, now).unwrap();
         assert_eq!((s.sales, s.sales_total, s.stock_moves), (s2.sales, s2.sales_total, s2.stock_moves));
     }
 }

@@ -376,8 +376,8 @@ struct PResa {
     ready: bool,
 }
 
-pub(crate) fn fill_days(conn: &Connection, admin: Ctx, today: NaiveDate, start: NaiveDate, seed: u64) -> Result<Summary> {
-    let real_now = chrono::Local::now().naive_local();
+pub(crate) fn fill_days(conn: &Connection, admin: Ctx, now: NaiveDateTime, start: NaiveDate, seed: u64) -> Result<Summary> {
+    let today = now.date();
     let mut p = Shop::setup(conn, admin, today, start, seed)?;
     let opening = start - Duration::days(1);
     p.deliveries(opening, true)?;
@@ -387,7 +387,7 @@ pub(crate) fn fill_days(conn: &Connection, admin: Ctx, today: NaiveDate, start: 
         p.run_day(day, None)?;
         day += Duration::days(1);
     }
-    p.run_day(today, Some(real_now))?;
+    p.run_day(today, Some(now))?;
     db::set_clock(None);
     let mut s = summary(conn, start, today, p.accounts.clone(), vec![])?;
     s.notes = p.notes()?;
@@ -1102,6 +1102,21 @@ impl<'a> Shop<'a> {
         Ok(())
     }
 
+    // A phone refunded in cash early in the day: the manager brings what the drawer lacks from the safe.
+    fn cash_from_safe(&mut self, r: usize, amount: i64) -> Result<()> {
+        let Some(session) = self.regs[r].session else { return Ok(()) };
+        let lack = amount - self.expected_cash(session)?;
+        if lack <= 0 {
+            return Ok(());
+        }
+        let mut args = json!({ "kind": "in", "amount": (lack + 999_999) / 1_000_000 * 1_000_000, "reason": "Appoint du coffre pour un remboursement" });
+        if !self.users[self.regs[r].op].can("cash.movement") {
+            args["approval"] = approval(self.conn, &self.users[self.regs[r].op], "cash.movement", MANAGER_PIN)?;
+        }
+        call(self.conn, &self.users[self.regs[r].op], "cash_movement", args)?;
+        Ok(())
+    }
+
     // Mid-afternoon the manager takes the notes of the first till to the bank.
     fn bank_deposit(&mut self, r: usize) -> Result<()> {
         let Some(session) = self.regs[r].session else { return Ok(()) };
@@ -1345,6 +1360,9 @@ impl<'a> Shop<'a> {
             }
         }
         let args = self.refund_args(r, sale, json!([{ "line_id": line, "qty": 1, "serials": [code], "defective": defective }]))?;
+        // Paid back in cash, or the part of a credit ticket above what the customer still owes.
+        let price: i64 = conn.query_row("SELECT CAST(total / qty AS INTEGER) FROM sale_line WHERE id = ?1", [line], |x| x.get(0))?;
+        self.cash_from_safe(r, price)?;
         let op = self.regs[r].op;
         call(conn, &self.users[op], "refund_sale", args)?;
         if !defective {
@@ -1472,7 +1490,8 @@ impl<'a> Shop<'a> {
         let dn = (day - self.start).num_days();
         self.b2b_today.clear();
         crate::demo::monthly_expenses(self.conn, &self.users[0], day, self.today, 90_000, 180_000)?;
-        if closed(day) {
+        // Today the shop is open whatever the day: the demo shows a till in use.
+        if closed(day) && now.is_none() {
             return Ok(());
         }
         if limit >= at(day, hm(9, 15)) {
@@ -2162,8 +2181,14 @@ impl<'a> Shop<'a> {
             _ => vec![],
         };
         if cancel {
+            // The deposit goes back in cash: from the drawer when it holds enough, else from the safe.
+            let paid: i64 = conn.query_row("SELECT COALESCE(SUM(amount), 0) FROM reservation_payment WHERE reservation_id = ?1", [id], |x| x.get(0))?;
+            let drawer = match self.regs[r].session {
+                Some(s) if self.expected_cash(s)? >= paid + 100_000 => Some(s),
+                _ => None,
+            };
             call(conn, &self.users[op], "reservation_cancel", json!({ "id": id, "keep_deposit": false, "method": "cash",
-                "session_id": self.regs[r].session, "note": "Le client a trouvé le téléphone ailleurs" }))?;
+                "session_id": drawer, "note": "Le client a trouvé le téléphone ailleurs" }))?;
         } else if codes.is_empty() {
             // Not arrived yet: the customer comes back another day (still within the hold).
             if day < hold {
@@ -2200,7 +2225,7 @@ impl<'a> Shop<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::demo::{build_from, Profile};
+    use crate::demo::{build_until, test_now, Profile};
 
     fn fresh_db() -> Connection {
         let conn = Connection::open_in_memory().unwrap();
@@ -2219,8 +2244,9 @@ mod tests {
     #[test]
     fn phone_one_month_is_consistent() {
         let conn = fresh_db();
-        let from = db::local_now().date() - Duration::days(30);
-        let s = build_from(&conn, Profile::Phone, Some(from), 1, 42).unwrap();
+        let now = test_now();
+        let from = now.date() - Duration::days(30);
+        let s = build_until(&conn, Profile::Phone, Some(from), 1, 42, now).unwrap();
         let q = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
         assert!(s.sales > 700, "{s}");
         assert!(s.refunds > 0 && s.z_reports > 40 && s.open_sessions == 1, "{s}");
@@ -2302,7 +2328,7 @@ mod tests {
         assert!(q("SELECT COUNT(*) FROM reservation") > 0);
         // Deterministic.
         let again = fresh_db();
-        let s2 = build_from(&again, Profile::Phone, Some(from), 1, 42).unwrap();
+        let s2 = build_until(&again, Profile::Phone, Some(from), 1, 42, now).unwrap();
         assert_eq!((s.sales, s.sales_total, s.stock_moves), (s2.sales, s2.sales_total, s2.stock_moves));
     }
 }

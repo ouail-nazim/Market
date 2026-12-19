@@ -16,8 +16,8 @@ L'écran : **Administration › Postes** (droit « Accepter et gérer les postes
 
 ## Ajouter un nouveau PC de caisse
 
-1. **Sur le nouveau PC** : installez `Supermarche_<version>_x64-setup.exe` (voir le [README](../README.md)).
-2. Ouvrez Supermarché. Écran **« Type de poste »** : choisissez **« Poste caisse ou bureau »**, puis
+1. **Sur le nouveau PC** : installez `Market_<version>_x64-setup.exe` (voir le [README](../README.md)).
+2. Ouvrez Market. Écran **« Type de poste »** : choisissez **« Poste caisse ou bureau »**, puis
    « Ce poste est : **une caisse** ».
 3. Le logiciel cherche le serveur sur le réseau et le propose. S'il ne le trouve pas, tapez l'adresse du serveur
    (ex. `192.168.1.10`, affichée sur le PC serveur dans le menu de son icône près de l'horloge) et cliquez sur

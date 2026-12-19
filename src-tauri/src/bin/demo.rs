@@ -1,5 +1,5 @@
 // Builds a demo database: an Algerian supérette with a few months of activity up to today.
-// Usage: cargo run --bin demo -- <db path> [--months 3] [--seed 1] [--profile essalam|jannah|phone|superette|parfumerie|cosmetiques|vetements|sacs|boucherie] [--from 2026-03-01]
+// Usage: cargo run --features tools --bin demo -- <db path> [--months 3] [--seed 1] [--profile essalam|jannah|phone|superette|parfumerie|cosmetiques|vetements|sacs|boucherie] [--from 2026-03-01]
 use std::path::PathBuf;
 use std::time::Instant;
 use supermarche_lib::{db, demo};
@@ -50,6 +50,6 @@ fn main() {
 }
 
 fn usage() -> ! {
-    eprintln!("Usage : cargo run --bin demo -- <fichier.db> [--months 1..24] [--seed N] [--profile essalam|jannah|phone|superette|parfumerie|cosmetiques|vetements|sacs|boucherie] [--from AAAA-MM-JJ]");
+    eprintln!("Usage : cargo run --features tools --bin demo -- <fichier.db> [--months 1..24] [--seed N] [--profile essalam|jannah|phone|superette|parfumerie|cosmetiques|vetements|sacs|boucherie] [--from AAAA-MM-JJ]");
     std::process::exit(2);
 }

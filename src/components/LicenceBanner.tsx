@@ -1,3 +1,4 @@
+import { developerContact } from "../developer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dmy, LICENCE_CHANGED, LicenceSummary, licenceApi, SCREENS_VERSION, ServerInfo } from "../api/licence";
 import { useAuth } from "../auth";
@@ -76,7 +77,8 @@ export default function LicenceBanner() {
 
   const l = info.licence;
   const m = message(t, l);
-  const contact = l.vendor_contact ? <>{t("lic_contact")} <bdi dir="ltr">{l.vendor_contact}</bdi></> : t("lic_contact_none");
+  const vendor = l.vendor_contact || developerContact();
+  const contact = vendor ? <>{t("lic_contact")} <bdi dir="ltr">{vendor}</bdi></> : t("lic_contact_none");
   const closeEnter = () => {
     setDialog(null);
     load();

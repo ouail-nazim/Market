@@ -6,22 +6,22 @@
 ; when the PC is chosen as server, and its Run key is removed by the Tauri uninstaller.
 
 !macro SUPERMARCHE_DELETE_RULES
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Supermarche HTTP"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Market HTTP"'
   Pop $0
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Supermarche HTTPS"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Market HTTPS"'
   Pop $0
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Supermarche recherche"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Market recherche"'
   Pop $0
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
   ; Deleted first, so an update does not add the same rules twice.
   !insertmacro SUPERMARCHE_DELETE_RULES
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Supermarche HTTP" dir=in action=allow protocol=TCP localport=3000 profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Market HTTP" dir=in action=allow protocol=TCP localport=3000 profile=any remoteip=localsubnet'
   Pop $0
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Supermarche HTTPS" dir=in action=allow protocol=TCP localport=3443 profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Market HTTPS" dir=in action=allow protocol=TCP localport=3443 profile=any remoteip=localsubnet'
   Pop $0
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Supermarche recherche" dir=in action=allow protocol=UDP localport=3000 profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Market recherche" dir=in action=allow protocol=UDP localport=3000 profile=any remoteip=localsubnet'
   Pop $0
 !macroend
 

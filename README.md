@@ -1,9 +1,9 @@
-# Supermarché
+# Market
 
 Logiciel de gestion de magasin fait pour l'Algérie : caisse, articles, stock, achats, clients, rapports et SAV,
 en français et en arabe. **Il fonctionne sans Internet**, sur le réseau local du magasin.
 
-Un seul fichier d'installation par système : `Supermarche_<version>_x64-setup.exe` pour Windows,
+Un seul fichier d'installation par système : `Market_<version>_x64-setup.exe` pour Windows,
 `.deb` (ou `.AppImage`) pour Ubuntu. Il contient tout : l'interface, la logique, la base de données et, sous
 Windows, le composant d'affichage WebView2. Rien d'autre à installer, rien à télécharger.
 
@@ -13,7 +13,7 @@ Le logiciel s'adapte à 8 types de commerce (une base de démonstration existe p
 
 | Type | Exemple de démonstration | Particularités utilisées |
 |---|---|---|
-| Supermarché | `jannah` | plusieurs caisses, balance, promotions, gros volume d'articles |
+| Market | `jannah` | plusieurs caisses, balance, promotions, gros volume d'articles |
 | Téléphonie | `phone` | numéros IMEI, garantie, réparations (SAV), réservations |
 | Supérette | `superette` | carnet de crédit des clients du quartier, réassort |
 | Parfumerie | `parfumerie` | variantes (contenance), fidélité |
@@ -57,7 +57,7 @@ Le guide complet : [docs/guide](docs/guide/00-presentation.md).
 
 ## Installation sous Windows (10 et 11)
 
-Le même fichier `Supermarche_<version>_x64-setup.exe` sert pour tous les PC. Installez **d'abord le PC serveur**,
+Le même fichier `Market_<version>_x64-setup.exe` sert pour tous les PC. Installez **d'abord le PC serveur**,
 puis chaque caisse.
 
 > Le fichier n'est pas encore signé : Windows affiche « Windows a protégé votre ordinateur » (SmartScreen).
@@ -75,7 +75,7 @@ puis chaque caisse.
    - ouvre le pare-feu pour les ports du logiciel : TCP 3000 (caisses), TCP 3443 (téléphones),
      UDP 3000 (recherche du serveur par les caisses) ;
    - crée le raccourci du menu Démarrer et du bureau.
-4. Ouvrez Supermarché. Écran **« Type de poste »** : choisissez **« Poste unique ou serveur »** (un magasin à un seul PC s'arrête là, sans réseau : voir [Sans Internet ni Wi-Fi](docs/postes.md#sans-internet-ni-wi-fi)). L'écran montre l'adresse que
+4. Ouvrez Market. Écran **« Type de poste »** : choisissez **« Poste unique ou serveur »** (un magasin à un seul PC s'arrête là, sans réseau : voir [Sans Internet ni Wi-Fi](docs/postes.md#sans-internet-ni-wi-fi)). L'écran montre l'adresse que
    les autres postes utiliseront (`http://192.168.1.10:3000`). Validez.
 5. Créez la société, le magasin et le compte administrateur (écran « Bienvenue »).
 
@@ -86,7 +86,7 @@ il reste dans la zone de notification. Menu de son icône : état et adresse du 
 ### 2. Chaque caisse et le PC du bureau
 
 1. Lancez le même `.exe` et suivez l'assistant.
-2. Ouvrez Supermarché. Écran « Type de poste » : choisissez **« Poste caisse ou bureau »**, puis « une caisse » ou
+2. Ouvrez Market. Écran « Type de poste » : choisissez **« Poste caisse ou bureau »**, puis « une caisse » ou
    « le bureau ».
 3. Le logiciel cherche le serveur sur le réseau et le propose. Sinon, tapez son adresse (`192.168.1.10`) et
    cliquez sur **« Tester »**. Validez.
@@ -108,7 +108,7 @@ Détails : [docs/postes.md](docs/postes.md).
 ## Installation sous Ubuntu (22.04 et plus)
 
 ```bash
-sudo apt install ./Supermarche_1.0.0_amd64.deb
+sudo apt install ./Market_1.0.0_amd64.deb
 ```
 
 (ou rendez le fichier `.AppImage` exécutable et lancez-le). Ouvrez « Supermarche » depuis le menu des
@@ -176,7 +176,7 @@ Si vous changez les ports, ouvrez-les aussi dans le pare-feu : l'installateur n'
 
 ## Mettre à jour
 
-Lancez simplement le nouveau `.exe` (ou `sudo apt install ./Supermarche_<nouvelle version>_amd64.deb`) par-dessus
+Lancez simplement le nouveau `.exe` (ou `sudo apt install ./Market_<nouvelle version>_amd64.deb`) par-dessus
 l'ancien : les données, les réglages et le type de poste sont gardés. Mettez à jour **le serveur d'abord**, puis
 chaque caisse : une caisse dans une autre version que le serveur est invitée à se mettre à jour.
 Détails : [docs/mise-a-jour.md](docs/mise-a-jour.md).
@@ -229,7 +229,7 @@ Scénarios de test à la main : [docs/tests](docs/tests).
 
 ```bash
 cd src-tauri
-cargo run --bin demo -- /tmp/demo-jannah.db --profile jannah --from 2026-01-01
+cargo run --features tools --bin demo -- /tmp/demo-jannah.db --profile jannah --from 2026-01-01
 SUPERMARCHE_DB=/tmp/demo-jannah.db SUPERMARCHE_WEB=../dist cargo run --bin server
 ```
 

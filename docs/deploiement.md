@@ -9,7 +9,7 @@ Encrypt, pas d'autorité en ligne, aucun téléchargement au démarrage).
 
 ## Avec l'installateur (recommandé)
 
-Le plus simple : installer `Supermarche_<version>_x64-setup.exe` sur chaque PC et choisir au premier lancement
+Le plus simple : installer `Market_<version>_x64-setup.exe` sur chaque PC et choisir au premier lancement
 « Poste unique ou serveur » ou « Poste caisse ou bureau » (voir le [README](../README.md)). En poste serveur, l'application
 fait tourner ce même serveur elle-même (HTTP 3000 et HTTPS 3443 ouverts au réseau local, base et certificat dans
 `%APPDATA%\com.supermarche.app`), démarre avec Windows et reste dans la zone de notification ; l'installateur

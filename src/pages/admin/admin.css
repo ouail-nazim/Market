@@ -97,3 +97,8 @@
 .admin .devices .code { font-weight: 700; letter-spacing: 2px; }
 .admin .devices td.actions { white-space: nowrap; text-align: end; }
 .admin .devices .badge + .badge { margin-inline-start: 4px; }
+
+.dev-contact { display: grid; gap: 12px; margin: 16px 0 0; }
+.dev-contact > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
+.dev-contact dt { color: var(--muted, inherit); }
+.dev-contact dd { margin: 0; font-weight: 600; }

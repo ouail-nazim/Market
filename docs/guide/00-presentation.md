@@ -1,6 +1,6 @@
 # 00. Présentation du logiciel
 
-**À quoi ça sert** : « Supermarché » est un logiciel de gestion de magasin fait pour l'Algérie. Il gère la vente
+**À quoi ça sert** : « Market » est un logiciel de gestion de magasin fait pour l'Algérie. Il gère la vente
 en caisse, les articles, le stock, les inventaires, les achats et les fournisseurs, les clients (crédit, fidélité,
 promotions, factures), les rapports (TVA G50, rapports Z, zakat) et les réparations (SAV). Il marche en français
 et en arabe, et **sans Internet**.

@@ -1,5 +1,5 @@
 export const fr = {
-  app_name: "Supermarché",
+  app_name: "Market",
   pos: "Caisse",
   products: "Articles",
   customers: "Clients",
@@ -103,7 +103,7 @@ export const fr = {
 };
 
 export const ar: typeof fr = {
-  app_name: "السوبرماركت",
+  app_name: "ماركت",
   pos: "الصندوق",
   products: "المنتجات",
   customers: "الزبائن",

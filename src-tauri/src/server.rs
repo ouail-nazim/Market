@@ -179,8 +179,8 @@ fn ensure_certificate(dir: &FsPath) -> Result<(PathBuf, PathBuf), String> {
     if !ca_cert.is_file() || !ca_key.is_file() {
         let key = KeyPair::generate().map_err(|e| err(&e))?;
         let mut params = CertificateParams::new(Vec::<String>::new()).map_err(|e| err(&e))?;
-        params.distinguished_name.push(DnType::CommonName, "Supermarche - autorite locale");
-        params.distinguished_name.push(DnType::OrganizationName, "Supermarche");
+        params.distinguished_name.push(DnType::CommonName, "Market - autorite locale");
+        params.distinguished_name.push(DnType::OrganizationName, "Market");
         params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
         params.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign, KeyUsagePurpose::DigitalSignature];
         params.not_before = ymd(today - chrono::Days::new(1));

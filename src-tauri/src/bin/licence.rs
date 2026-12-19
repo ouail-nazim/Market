@@ -249,7 +249,7 @@ fn new(args: &Args) {
 }
 
 fn print_licence(l: &Licence) {
-    let left = (l.expiry - Local::now().date_naive()).num_days();
+    let left = (l.expiry - Local::now().date_naive()).num_days() + 1; // today counts, like the app
     println!("Licence n° {}", l.id);
     println!("  client:  {}", l.client);
     println!("  shop:    {}", l.shop);
@@ -291,8 +291,8 @@ fn list(args: &Args) {
     }
     println!("{:>4}  {:<10}  {:>6}  {:<24}  {:<24}  {:>5}  {:>6}", "id", "expiry", "left", "client", "shop", "posts", "stores");
     for (exp, r) in rows {
-        let left = (exp - today).num_days();
-        let note = if left < 0 { "  EXPIRED" } else if left <= 30 { "  call to renew" } else { "" };
+        let left = (exp - today).num_days() + 1;
+        let note = if left < 1 { "  EXPIRED" } else if left <= 30 { "  call to renew" } else { "" };
         let cell = |i: usize| r.get(i).cloned().unwrap_or_default();
         println!("{:>4}  {:<10}  {:>6}  {:<24}  {:<24}  {:>5}  {:>6}{note}", cell(0), cell(6), left,
                  cell(2).chars().take(24).collect::<String>(), cell(3).chars().take(24).collect::<String>(),

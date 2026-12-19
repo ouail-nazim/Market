@@ -301,7 +301,7 @@ fn refresh_tray(app: &AppHandle) -> tauri::Result<()> {
         .separator()
         .item(&MenuItemBuilder::with_id("quit", "Quitter (arrête le serveur)").build(app)?)
         .build()?;
-    let tooltip = format!("Supermarché - {line}");
+    let tooltip = format!("Market - {line}");
     if let Some(tray) = app.tray_by_id(TRAY) {
         tray.set_menu(Some(menu))?;
         tray.set_tooltip(Some(&tooltip))?;

@@ -18,6 +18,20 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+# Vendor and developer tools: built only with `--features tools`, so the installers never ship them.
+[features]
+tools = []
+
+[[bin]]
+name = "licence"
+path = "src/bin/licence.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "demo"
+path = "src/bin/demo.rs"
+required-features = ["tools"]
+
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }

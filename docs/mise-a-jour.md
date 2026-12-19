@@ -1,6 +1,6 @@
 # Mettre à jour l'application en magasin
 
-La mise à jour se fait **sans Internet**, avec le nouvel installateur `Supermarche_<version>_x64-setup.exe`
+La mise à jour se fait **sans Internet**, avec le nouvel installateur `Market_<version>_x64-setup.exe`
 apporté sur une clé USB. Les données (base, sauvegardes, certificat, licence) restent dans
 `%APPDATA%\com.supermarche.app` : l'installateur ne les touche pas.
 
